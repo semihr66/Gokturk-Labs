@@ -3,7 +3,7 @@ import { useIsMobile } from "@/hooks/useMobile";
 /* Sitenin tek footer'ı: ana sayfa, destek, yönetim, politika ve 404 sayfalarında aynı. */
 
 const LOGO_URL = "/gokturk-labs-logo.png";
-const COMMUNITY_URL = "https://discord.gg/Y5CTNskKCG";
+const COMMUNITY_URL = "https://dc.gg/gokturklabs";
 const PL = "#A78BFA";
 const RED = "#EF4444";
 const TEXT = "#FFFFFF";

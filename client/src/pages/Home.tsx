@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 
 /* ─── LINKS ─── */
-const DC = "https://discord.gg/Y5CTNskKCG";
+const DC = "https://dc.gg/gokturklabs";
 const DM = "https://discord.com/users/937079326149595147";
 
 /* ─── COLORS ─── */
@@ -919,7 +919,7 @@ export default function Home() {
               <div style={{ display: "flex", flexDirection: "column", gap: "0.7rem" }}>
                 {[
                   { href: DM, t: "Doğrudan Discord DM", s: "semih1231 (937079326149595147)" },
-                  { href: DC, t: "Göktürk Labs Topluluğu", s: "discord.gg/Y5CTNskKCG" },
+                  { href: DC, t: "Göktürk Labs Topluluğu", s: "dc.gg/gokturklabs" },
                   { href: "mailto:info@gokturklabs.tech", t: "E-posta", s: "info@gokturklabs.tech", mail: true },
                 ].map(lnk => (
                   <a key={lnk.href} href={lnk.href} target={lnk.mail ? undefined : "_blank"} rel="noopener noreferrer"

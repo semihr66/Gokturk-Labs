@@ -14,7 +14,7 @@ Amacımız; **kaliteli, güvenilir ve toplulukların ihtiyaçlarına gerçekten 
 ## Projemizi İnceleyin
 
 **Discord Sunucumuz:**
-https://discord.gg/Y5CTNskKCG
+https://dc.gg/gokturklabs
 
 **Web Sitemiz:**
 https://www.gokturklabs.tech/
