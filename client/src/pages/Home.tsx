@@ -903,7 +903,7 @@ export default function Home() {
                 Doğrudan<br /><span className="grad-text">İletişime Geçin</span>
               </h2>
               <p style={{ color: SUB, lineHeight: 1.75, fontSize: "0.9rem", marginBottom: "2rem" }}>
-                Botunu aldıysan destek talebini panelden aç, yanıtı oradan takip et. Satın almadan önceki soruların için sağ alttaki butonu kullan ya da Discord'dan yaz.
+                Botunu aldıysan Discord sunucumuzda ticket açman yeterli, geliştirici doğrudan ilgilenir. Satın almadan önceki soruların için sağ alttaki butonu kullan ya da Discord'dan yaz.
               </p>
               <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "1.5rem" }}>
                 {[
@@ -937,7 +937,7 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Satış sonrası destek: botu almış müşteriler destek panelinden (SupportFlow portalı) talep açar.
+            {/* Satış sonrası destek: botu almış müşteriler Discord sunucusunda ticket açar.
                 Satış öncesi sorular sağ alttaki butondan gelir. */}
             <motion.div
               initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={SPRING_C}
@@ -952,7 +952,7 @@ export default function Home() {
                 </div>
               </div>
               <p style={{ color: SUB, fontSize: "0.86rem", lineHeight: 1.7 }}>
-                Paket aldıysan destek panelinden talep aç: teknik sorunlar, ayar değişiklikleri, abonelik ve fatura soruları. Talebinin durumunu ve yanıtları panelden takip edersin.
+                Paket aldıysan Discord sunucumuzda ticket aç: teknik sorunlar, ayar değişiklikleri, abonelik ve fatura soruları. Yanıtı aynı kanaldan, doğrudan geliştiriciden alırsın.
               </p>
               <div style={{ display: "flex", flexDirection: "column", gap: "0.55rem" }}>
                 {["Teknik destek & hata bildirimi", "Bot ayarı / modül değişikliği", "Abonelik, ödeme ve iade"].map(t => (
@@ -962,13 +962,13 @@ export default function Home() {
                 ))}
               </div>
               <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap", marginTop: "0.4rem" }}>
-                <a href="/destek/yeni"
+                <a href={DC} target="_blank" rel="noopener noreferrer"
                   style={{ flex: "1 1 180px", background: P, color: "#fff", borderRadius: 11, padding: "0.84rem", fontSize: "0.9rem", fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", gap: "0.45rem", boxShadow: `0 6px 24px ${P}44` }}>
-                  <MessageCircle size={15} /> Destek talebi aç
+                  <MessageCircle size={15} /> Discord'da ticket aç
                 </a>
-                <a href="/destek"
+                <a href={DM} target="_blank" rel="noopener noreferrer"
                   style={{ flex: "1 1 160px", background: CARD, border: `1px solid ${BORDER}`, color: TEXT, borderRadius: 11, padding: "0.84rem", fontSize: "0.88rem", fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center", gap: "0.45rem" }}>
-                  Taleplerim <ArrowRight size={13} />
+                  Geliştiriciye DM <ArrowRight size={13} />
                 </a>
               </div>
               <p style={{ fontSize: "0.72rem", color: MUT, lineHeight: 1.5 }}>
