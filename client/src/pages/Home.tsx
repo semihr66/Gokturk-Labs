@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { TextEffect } from "../components/core/text-effect";
-import { PACKAGE_ICONS, usePackages, type SitePackage } from "../lib/supportflow";
+import { PACKAGE_ICONS, PACKAGES, type SitePackage } from "../lib/packages";
 import Footer from "../components/Footer";
 import { motion, AnimatePresence, useInView } from "framer-motion";
 import {
@@ -66,8 +66,7 @@ const MODS: Mod[] = [
   { tag: "MINECRAFT", name: "Minecraft Sunucu Sistemleri", icon: Pickaxe, isNew: true, desc: "GokturkLabs.jar plugin ile oyun ⇄ Discord sohbet köprüsü, canlı konsol, TPS/RAM uyarıları ve otomatik güncellenen durum kartı.", feats: ["Sohbet Köprüsü & Canlı Konsol","TPS Uyarısı & Bakım Modu"] },
 ];
 
-/* Paketler yönetici panelinden (/yonetim) düzenlenir; SupportFlow API'sinden okunur.
-   API'ye ulaşılamazsa lib/supportflow.ts içindeki DEFAULT_PACKAGES gösterilir. */
+/* Paketler lib/packages.ts içinde tanımlı. */
 const toPkg = (p: SitePackage): Pkg => ({
   id: p.key, icon: PACKAGE_ICONS[p.icon] ?? Star, name: p.name, desc: p.description, price: p.price, period: p.period,
   color: p.color, feats: p.features, copyText: p.orderText, highlight: p.highlight, badge: p.badge ?? undefined,
@@ -276,8 +275,7 @@ export default function Home() {
     navigator.clipboard.writeText(text).then(() => { setCopied(id); setTimeout(() => setCopied(null), 2000); });
   }, []);
 
-  const sitePackages = usePackages();
-  const PKGS = useMemo(() => sitePackages.map(toPkg), [sitePackages]);
+  const PKGS = useMemo(() => PACKAGES.map(toPkg), []);
   const featured = PKGS.find(p => p.highlight) ?? PKGS[0]!;
 
   return (

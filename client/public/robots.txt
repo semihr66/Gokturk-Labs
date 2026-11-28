@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: /yonetim
 
 Sitemap: https://www.gokturklabs.tech/sitemap.xml
