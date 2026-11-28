@@ -1,6 +1,6 @@
 import { useIsMobile } from "@/hooks/useMobile";
 
-/* Sitenin tek footer'ı: ana sayfa, politika ve 404 sayfalarında aynı. */
+/* Sitenin tek footer'ı: ana sayfa, yönetim, politika ve 404 sayfalarında aynı. */
 
 const LOGO_URL = "/gokturk-labs-logo.png";
 const COMMUNITY_URL = "https://dc.gg/gokturklabs";
@@ -14,7 +14,7 @@ const BORDER = "rgba(255,255,255,0.08)";
 const COLUMNS: { title: string; links: [string, string][] }[] = [
   { title: "Hızlı linkler", links: [["Ana Sayfa", "/#top"], ["Modüller", "/#moduller"], ["Nasıl Çalışır?", "/#nasil"], ["Paketler", "/#paketler"]] },
   { title: "Hizmetler", links: [["Discord Bot Hosting", "/#paketler"], ["Özel Bot Geliştirme", "/#iletisim"], ["Web Yönetim Paneli", "/#moduller"], ["Yetkili Başvuru", "/#moduller"]] },
-  { title: "Platform", links: [["Hakkımızda", "/#hakkimizda"], ["İletişim", "/#iletisim"], ["SSS", "/#sss"], ["Topluluk", COMMUNITY_URL]] },
+  { title: "Platform", links: [["Hakkımızda", "/#hakkimizda"], ["İletişim", "/#iletisim"], ["SSS", "/#sss"], ["Topluluk", COMMUNITY_URL], ["Yönetici paneli", "/yonetim"]] },
   { title: "Yasal", links: [["Gizlilik Politikası", "/gizlilik-politikasi"], ["Hizmet Şartları", "/hizmet-sartlari"], ["Sitemap", "/sitemap.xml"]] },
 ];
 

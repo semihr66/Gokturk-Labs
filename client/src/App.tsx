@@ -5,6 +5,7 @@ import NotFound from "@/pages/NotFound";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
+import Admin from "./pages/Admin";
 import Home from "./pages/Home";
 import PolicyPage from "./pages/PolicyPage";
 
@@ -12,6 +13,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
+      <Route path="/yonetim" component={Admin} />
       <Route path="/404" component={NotFound} />
       <Route path="/hizmet-sartlari"><PolicyPage type="terms" /></Route>
       <Route path="/gizlilik-politikasi"><PolicyPage type="privacy" /></Route>
