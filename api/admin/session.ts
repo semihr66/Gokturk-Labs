@@ -2,7 +2,7 @@
 import { checkPassword, clearFails, clientIp, createSession, isConfigured, isLocked, json, recordFail } from "../_lib/auth.js";
 
 export async function POST(req: Request): Promise<Response> {
-  if (!isConfigured()) return json({ error: "Yönetici şifresi henüz ayarlanmamış (Vercel: ADMIN_PASSWORD)." }, 503);
+  if (!isConfigured()) return json({ error: "Yönetici şifresi henüz ayarlanmamış (Vercel: ADMIN_PASSWORD_HASH)." }, 503);
   const ip = clientIp(req);
   if (isLocked(ip)) return json({ error: "Çok fazla hatalı deneme. 15 dakika sonra tekrar dene." }, 429);
   let password = "";

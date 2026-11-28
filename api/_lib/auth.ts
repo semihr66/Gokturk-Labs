@@ -1,20 +1,19 @@
-/* Yönetici girişi: tek şifre (Vercel ortam değişkeni ADMIN_PASSWORD).
-   Oturum anahtarı şifreden türetilir; şifre değişince tüm oturumlar düşer. */
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+/* Yönetici girişi: tek şifre. Vercel'de şifrenin kendisi değil, scrypt özeti durur:
+   ADMIN_PASSWORD_HASH = "scrypt:<tuz>:<özet>" (base64url). Üretmek için: node scripts/admin-password.mjs
+   Oturum anahtarı bu özetten türetilir; şifre değişince tüm oturumlar düşer. */
+import { createHash, createHmac, scryptSync, timingSafeEqual } from "node:crypto";
 
 const SESSION_MS = 12 * 60 * 60 * 1000;
 
-function password(): string | null {
-  const p = process.env.ADMIN_PASSWORD;
-  return p && p.length >= 8 ? p : null;
+function password(): { salt: Buffer; hash: Buffer; raw: string } | null {
+  const raw = process.env.ADMIN_PASSWORD_HASH?.trim();
+  const m = raw ? /^scrypt:([\w-]{16,}):([\w-]{40,})$/.exec(raw) : null;
+  return m ? { salt: Buffer.from(m[1], "base64url"), hash: Buffer.from(m[2], "base64url"), raw: raw! } : null;
 }
 
-function sessionKey(pw: string): Buffer {
-  return createHash("sha256").update(`gokturk-admin-session:${pw}`).digest();
-}
-
-function sign(exp: number, pw: string): string {
-  return createHmac("sha256", sessionKey(pw)).update(String(exp)).digest("base64url");
+function sign(exp: number, pwHash: string): string {
+  const key = createHash("sha256").update(`gokturk-admin-session:${pwHash}`).digest();
+  return createHmac("sha256", key).update(String(exp)).digest("base64url");
 }
 
 function safeEqual(a: string, b: string): boolean {
@@ -29,14 +28,16 @@ export function isConfigured(): boolean {
 
 export function checkPassword(input: string): boolean {
   const pw = password();
-  return pw !== null && safeEqual(input, pw);
+  if (!pw || input.length === 0 || input.length > 256) return false;
+  const got = scryptSync(input, pw.salt, pw.hash.length);
+  return got.length === pw.hash.length && timingSafeEqual(got, pw.hash);
 }
 
 export function createSession(): { token: string; expiresAt: number } {
   const pw = password();
-  if (!pw) throw new Error("ADMIN_PASSWORD ayarlı değil");
+  if (!pw) throw new Error("ADMIN_PASSWORD_HASH ayarlı değil");
   const expiresAt = Date.now() + SESSION_MS;
-  return { token: `${expiresAt}.${sign(expiresAt, pw)}`, expiresAt };
+  return { token: `${expiresAt}.${sign(expiresAt, pw.raw)}`, expiresAt };
 }
 
 export function verifyRequest(req: Request): boolean {
@@ -46,7 +47,7 @@ export function verifyRequest(req: Request): boolean {
   if (!m) return false;
   const exp = Number(m[1]);
   if (!Number.isFinite(exp) || exp < Date.now()) return false;
-  return safeEqual(m[2], sign(exp, pw));
+  return safeEqual(m[2], sign(exp, pw.raw));
 }
 
 /* Kaba kuvvet freni (sunucu örneği başına). Site zaten Cloudflare doğrulamasının arkasında. */
