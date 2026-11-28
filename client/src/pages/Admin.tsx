@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { ArrowDown, ArrowLeft, ArrowUp, Check, Eye, EyeOff, LogOut, Lock, Plus, Save, Star, Trash2 } from "lucide-react";
 import Footer from "../components/Footer";
-import { AdminApiError, adminApi, PACKAGE_ICONS, type PackageIcon, type SitePackage } from "../lib/supportflow";
+import { AdminApiError, adminApi, PACKAGE_ICONS, type PackageIcon, type SitePackage } from "../lib/packages";
 
 const P = "#7C3AED";
 const BG = "#000000";
