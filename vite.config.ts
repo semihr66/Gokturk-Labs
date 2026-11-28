@@ -21,7 +21,7 @@ const STATIC_PAGES = [
   {
     path: "/gizlilik-politikasi",
     title: "Gizlilik Politikası — Göktürk Labs",
-    description: "Göktürk Labs hangi bilgileri topluyor, nasıl kullanıyor ve nasıl koruyor: kişisel veriler, ödeme bilgileri ve veri güvenliği.",
+    description: "Göktürk Labs Gizlilik Politikası ve KVKK Aydınlatma Metni: işlenen veriler, amaçlar, aktarım, saklama süreleri ve haklarınız.",
   },
 ];
 
