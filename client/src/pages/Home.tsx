@@ -903,7 +903,7 @@ export default function Home() {
                 Doğrudan<br /><span className="grad-text">İletişime Geçin</span>
               </h2>
               <p style={{ color: SUB, lineHeight: 1.75, fontSize: "0.9rem", marginBottom: "2rem" }}>
-                Botunu aldıysan Discord sunucumuzda ticket açman yeterli, geliştirici doğrudan ilgilenir. Satın almadan önceki soruların için sağ alttaki butonu kullan ya da Discord'dan yaz.
+                Botunu aldıysan Discord sunucumuzda ticket açman yeterli, geliştirici doğrudan ilgilenir. Satın almadan önceki soruların için de Discord'dan yazman yeterli.
               </p>
               <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "1.5rem" }}>
                 {[
@@ -938,7 +938,7 @@ export default function Home() {
             </div>
 
             {/* Satış sonrası destek: botu almış müşteriler Discord sunucusunda ticket açar.
-                Satış öncesi sorular sağ alttaki butondan gelir. */}
+                Satış öncesi sorular da Discord'dan gelir. */}
             <motion.div
               initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={SPRING_C}
               style={{ background: `${P}0F`, border: `1px solid ${P}40`, borderRadius: 18, padding: "1.8rem", display: "flex", flexDirection: "column", gap: "1rem" }}>
@@ -972,7 +972,7 @@ export default function Home() {
                 </a>
               </div>
               <p style={{ fontSize: "0.72rem", color: MUT, lineHeight: 1.5 }}>
-                Henüz satın almadıysan sağ alttaki <strong style={{ color: SUB }}>Satış öncesi destek</strong> butonunu kullan.
+                Henüz satın almadıysan da sorularını <strong style={{ color: SUB }}>Discord</strong> üzerinden sorabilirsin.
               </p>
             </motion.div>
           </div>
