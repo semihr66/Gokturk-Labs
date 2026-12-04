@@ -7,12 +7,16 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import Admin from "./pages/Admin";
 import Home from "./pages/Home";
+import BotPage from "./pages/BotPage";
+import SitePage from "./pages/SitePage";
 import PolicyPage from "./pages/PolicyPage";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
+      <Route path="/discord-bot" component={BotPage} />
+      <Route path="/web-sitesi" component={SitePage} />
       <Route path="/yonetim" component={Admin} />
       <Route path="/404" component={NotFound} />
       <Route path="/hizmet-sartlari"><PolicyPage type="terms" /></Route>
