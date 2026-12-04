@@ -3,10 +3,13 @@ import { get, put } from "@vercel/blob";
 
 const PATH = "site/packages.json";
 
-export const ICONS = ["gift", "zap", "flame", "crown", "star", "rocket", "shield", "server", "sparkles", "gem"] as const;
+export const ICONS = ["gift", "zap", "flame", "crown", "star", "rocket", "shield", "server", "sparkles", "gem", "globe", "layout", "layers"] as const;
+/** Paketin bölümü: Discord botu, web sitesi ya da ikisi birden. Eski kayıtlarda yoksa "bot" sayılır. */
+export const CATEGORIES = ["bot", "site", "tam"] as const;
 
 export type Pkg = {
   key: string;
+  category: (typeof CATEGORIES)[number];
   name: string;
   badge: string | null;
   description: string;
@@ -54,7 +57,7 @@ function str(v: unknown, field: string, max: number, min = 0): string {
 export function validatePackages(input: unknown): Pkg[] {
   if (!Array.isArray(input)) throw new Error("Paket listesi bulunamadı");
   if (input.length === 0) throw new Error("En az bir paket olmalı");
-  if (input.length > 12) throw new Error("En fazla 12 paket olabilir");
+  if (input.length > 20) throw new Error("En fazla 20 paket olabilir");
   const keys = new Set<string>();
   return input.map((raw, i) => {
     const p = (raw ?? {}) as Record<string, unknown>;
@@ -69,9 +72,12 @@ export function validatePackages(input: unknown): Pkg[] {
     if (typeof icon !== "string" || !(ICONS as readonly string[]).includes(icon)) throw new Error(`${n} simgesi geçersiz`);
     if (!Array.isArray(p.features) || p.features.length > 12) throw new Error(`${n} en fazla 12 özellik içerebilir`);
     const features = p.features.map((f, j) => str(f, `${n} ${j + 1}. özellik`, 120)).filter(Boolean);
+    const category = p.category == null || p.category === "" ? "bot" : p.category;
+    if (typeof category !== "string" || !(CATEGORIES as readonly string[]).includes(category)) throw new Error(`${n} bölümü geçersiz`);
     const badge = p.badge == null || p.badge === "" ? null : str(p.badge, `${n} rozeti`, 40);
     return {
       key,
+      category: category as Pkg["category"],
       name: str(p.name, `${n} adı`, 60, 1),
       badge,
       description: str(p.description, `${n} açıklaması`, 300),

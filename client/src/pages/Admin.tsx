@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { ArrowDown, ArrowLeft, ArrowUp, Check, Eye, EyeOff, LogOut, Lock, Plus, Save, Star, Trash2 } from "lucide-react";
 import Footer from "../components/Footer";
-import { AdminApiError, adminApi, PACKAGE_ICONS, type PackageIcon, type SitePackage } from "../lib/packages";
+import { AdminApiError, adminApi, formatPrice, PACKAGE_CATEGORIES, PACKAGE_ICONS, type PackageCategory, type PackageIcon, type SitePackage } from "../lib/packages";
 
 const P = "#7C3AED";
 const BG = "#000000";
@@ -27,7 +27,7 @@ const fromDraft = ({ featuresText, ...p }: Draft): SitePackage => ({
 
 function newPackage(index: number): Draft {
   return toDraft({
-    key: `paket-${index + 1}`, name: "Yeni paket", badge: null, description: "Kısa açıklama", price: "0", period: "aylık",
+    key: `paket-${index + 1}`, category: "bot", name: "Yeni paket", badge: null, description: "Kısa açıklama", price: "0", period: "aylık",
     color: "#38BDF8", icon: "star", features: ["Özellik 1"], orderText: "Merhaba, Göktürk Labs paketini satın almak istiyorum.",
     highlight: false, isVisible: true,
   });
@@ -151,7 +151,7 @@ export default function Admin() {
                 <h1 style={{ fontSize: "1.8rem", fontWeight: 900, letterSpacing: "-0.02em" }}>Paketler</h1>
                 <p style={{ color: SUB, fontSize: "0.86rem", marginTop: 4 }}>Sıralama burada nasılsa sitede de öyle görünür. Gizlenen paketler sitede gösterilmez.</p>
               </div>
-              <button onClick={() => { setDrafts([...drafts, newPackage(drafts.length)]); setDirty(true); }} disabled={drafts.length >= 12}
+              <button onClick={() => { setDrafts([...drafts, newPackage(drafts.length)]); setDirty(true); }} disabled={drafts.length >= 20}
                 style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "rgba(255,255,255,0.06)", border: `1px solid ${BORDER}`, color: "#fff", borderRadius: 10, padding: "0.55rem 0.95rem", fontWeight: 700, fontSize: "0.84rem", cursor: "pointer", fontFamily: FONT }}>
                 <Plus size={15} /> Paket ekle
               </button>
@@ -229,7 +229,8 @@ function PackageEditor({ draft: d, index, count, onChange, onMove, onDelete }: {
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
         <div style={{ background: `${d.color}22`, borderRadius: 10, padding: 8, display: "flex" }}><Icon size={17} color={d.color} /></div>
         <div style={{ fontWeight: 800 }}>{d.name || "İsimsiz paket"}</div>
-        <div style={{ color: d.color, fontWeight: 900 }}>₺{d.price}</div>
+        <div style={{ color: d.color, fontWeight: 900 }}>{formatPrice(d.price)}</div>
+        <span style={{ fontSize: "0.62rem", fontWeight: 800, color: SUB, border: `1px solid ${BORDER}`, borderRadius: 6, padding: "0.1rem 0.4rem" }}>{PACKAGE_CATEGORIES.find((c) => c.key === d.category)?.label}</span>
         {d.highlight && <span style={{ fontSize: "0.62rem", fontWeight: 800, color: "#F59E0B" }}>ÖNE ÇIKAN</span>}
         {!d.isVisible && <span style={{ fontSize: "0.62rem", fontWeight: 800, color: MUT }}>GİZLİ</span>}
         <div style={{ marginLeft: "auto", display: "flex", gap: 6 }}>
@@ -245,7 +246,12 @@ function PackageEditor({ draft: d, index, count, onChange, onMove, onDelete }: {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12 }}>
         <Field label="Paket adı"><input style={input} value={d.name} onChange={(e) => onChange({ name: e.target.value })} /></Field>
         <Field label="Rozet" hint="Boş bırakılabilir"><input style={input} value={d.badge ?? ""} onChange={(e) => onChange({ badge: e.target.value })} /></Field>
-        <Field label="Fiyat (₺)"><input style={input} value={d.price} onChange={(e) => onChange({ price: e.target.value })} /></Field>
+        <Field label="Bölüm">
+          <select style={input} value={d.category} onChange={(e) => onChange({ category: e.target.value as PackageCategory })}>
+            {PACKAGE_CATEGORIES.map((c) => <option key={c.key} value={c.key} style={{ background: "#111" }}>{c.label}</option>)}
+          </select>
+        </Field>
+        <Field label="Fiyat (₺)" hint="Sayı ya da 'Teklif'"><input style={input} value={d.price} onChange={(e) => onChange({ price: e.target.value })} /></Field>
         <Field label="Dönem"><input style={input} value={d.period} onChange={(e) => onChange({ period: e.target.value })} placeholder="aylık" /></Field>
         <Field label="Renk">
           <div style={{ display: "flex", gap: 6 }}>

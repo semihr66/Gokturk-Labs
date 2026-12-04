@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { TextEffect } from "../components/core/text-effect";
-import { PACKAGE_ICONS, usePackages, type SitePackage } from "../lib/packages";
+import { formatPrice, PACKAGE_CATEGORIES, PACKAGE_ICONS, usePackages, type PackageCategory, type SitePackage } from "../lib/packages";
 import Footer from "../components/Footer";
 import { motion, AnimatePresence, useInView } from "framer-motion";
 import {
@@ -10,6 +10,7 @@ import {
   ChevronDown, Plus, Minus, Check, Copy, ArrowRight,
   ExternalLink, MessageCircle, Menu, X, Zap, Activity,
   Flame, Crown, Ban, Headphones, Lightbulb, Mail,
+  Smartphone, Link2, Radio, Store, Briefcase,
 } from "lucide-react";
 
 /* ─── LINKS ─── */
@@ -42,7 +43,7 @@ const SPRING_C = SCROLL_V2
 
 /* ─── TYPES ─── */
 type Mod = { tag: string; name: string; desc: string; icon: React.ElementType; feats: string[]; isNew?: boolean; isSoon?: boolean; badge?: string };
-type Pkg = { id: string; icon: React.ElementType; name: string; desc: string; price: string; period: string; color: string; feats: string[]; copyText: string; highlight?: boolean; badge?: string };
+type Pkg = { id: string; category: PackageCategory; icon: React.ElementType; name: string; desc: string; price: string; period: string; color: string; feats: string[]; copyText: string; highlight?: boolean; badge?: string };
 
 /* ─── DATA ─── */
 const MODS: Mod[] = [
@@ -69,7 +70,7 @@ const MODS: Mod[] = [
 /* Paketler yönetici panelinden (/yonetim) düzenlenir; /api/packages'tan okunur.
    Henüz kayıt yoksa ya da API'ye ulaşılamazsa lib/packages.ts içindeki DEFAULT_PACKAGES gösterilir. */
 const toPkg = (p: SitePackage): Pkg => ({
-  id: p.key, icon: PACKAGE_ICONS[p.icon] ?? Star, name: p.name, desc: p.description, price: p.price, period: p.period,
+  id: p.key, category: p.category, icon: PACKAGE_ICONS[p.icon] ?? Star, name: p.name, desc: p.description, price: p.price, period: p.period,
   color: p.color, feats: p.features, copyText: p.orderText, highlight: p.highlight, badge: p.badge ?? undefined,
 });
 
@@ -82,6 +83,10 @@ const FAQS = [
   { q: "Web Yönetim Paneli neleri kapsıyor?", a: "Pro paket kapsamında bot ayarlarını, log kayıtlarını ve rol yönetimini tarayıcı üzerinden PBKDF2 şifreleme ile güvenle yönetebilirsiniz." },
   { q: "Sunucu verilerim güvende mi?", a: "Göktürk Labs hiçbir sunucu verisini üçüncü taraflarla paylaşmaz veya satmaz. Tüm veriler şifreli depolanır ve her gece şifreli bulut yedeği alınır." },
   { q: "Botumun verileri yedekleniyor mu?", a: "Evet. Tüm bot verileri, ayarları ve kayıtları her gece otomatik olarak paketlenir, sunucudan çıkmadan önce şifrelenir ve bulut yedekleme alanına yüklenir. Son 14 günün günlük, son 8 haftanın haftalık yedeği saklanır. Şifreleme anahtarı yalnızca Göktürk Labs'tadır; bulut sağlayıcısı dahil kimse yedeklerin içeriğini okuyamaz. Bir sorun olduğunda botunuz en yakın yedekten geri yüklenir." },
+  { q: "Web sitesi için alan adı (domain) gerekli mi?", a: "Kendi alan adın varsa siteyi ona bağlarız; yoksa birlikte seçip alırız. Alan adı senin adına kayıtlı olur ve ücreti ayrıca ödenir. Site paketlerinde 1 yıl barındırma ve SSL sertifikası dahildir." },
+  { q: "Web sitesi ne kadar sürede teslim edilir?", a: "Tanıtım Sitesi genellikle 2–3 gün, Topluluk Sitesi 5–7 gün içinde teslim edilir. Özel web sitelerinde süre, kapsam konuşulduktan sonra netleşir. Site önce sana önizleme olarak gösterilir, onayından sonra yayına alınır." },
+  { q: "Sitedeki canlı veriler nereden geliyor?", a: "Topluluk Sitesi ve Tam Paket'te oyuncu sayısı, sunucu durumu, Discord üye sayısı ve yetkili listesi doğrudan Göktürk botundan ve oyun sunucusundan okunur. Bir yetkiliyi Discord'da değiştirdiğinde sitede de değişir; siteyi elle güncellemen gerekmez." },
+  { q: "Teslimden sonra sitede değişiklik yapılabilir mi?", a: "Her site paketinde 2 tur düzeltme hakkı vardır. Teslimden sonraki değişiklik isteklerini Discord DM'den iletebilirsin; kapsamına göre birlikte değerlendirilir." },
   { q: "Ödemeyi nasıl yapabilirim?", a: "Ödeme yöntemi Discord DM üzerinden geliştiriciyle birlikte netleştirilir. Genellikle havale/EFT veya dijital ödeme yöntemleri kabul edilir." },
   { q: "Başlangıç paketi için 30–35 üye şartı nasıl doğrulanıyor?", a: "Discord sunucunuzun üye sayısını birlikte kontrol ederiz. Üye sayısı 30'un altındaysa temel modülleri kurabilir, 30–35 üyeye ulaştığınızda ücretsiz pakete geçiş yapılır. Ayrıca sunucunuzda bir duyuru kanalı bulunması ve kurulum ile önemli güncellemelerin bu kanalda duyurulması zorunludur." },
   { q: "Birden fazla sunucu için aynı botu kullanabilir miyim?", a: "Her sunucu ayrı bir izole bot servisi alır; ancak 2–3 sunucuda tolerans gösterilmektedir. Bununla birlikte, lisans sistemi nedeniyle yetki verebilmemiz için ek sunucuları beyan etmeniz ve guild ID iletmeniz gerekmektedir. Daha fazla sunucu için indirimli çoklu sunucu teklifleri konusunda Discord DM'den iletişime geçebilirsiniz." },
@@ -93,6 +98,7 @@ const MARQUEE2 = ["DISCORD.JS v14","TYPESCRIPT","NODE.JS v20","PM2 CLUSTER","SQL
 const NAV = [
   { label: "Hizmetler", href: "#hizmetler" },
   { label: "Modüller", href: "#moduller" },
+  { label: "Web Siteleri", href: "#web" },
   { label: "Nasıl Çalışır?", href: "#nasil" },
   { label: "Paketler", href: "#paketler" },
   { label: "Hakkımızda", href: "#hakkimizda" },
@@ -186,6 +192,81 @@ function BotMockup() {
   );
 }
 
+/* ─── WEB SİTESİ MOCKUP ─── */
+function SiteMockup() {
+  const nav = ["Ana Sayfa", "Kurallar", "Yetkililer", "Mağaza"];
+  const staff = [
+    { n: "Kurucu", c: A },
+    { n: "Yönetici", c: PL },
+    { n: "Moderatör", c: "#38BDF8" },
+  ];
+  return (
+    <div style={{ background: "#0D0E14", border: `1px solid ${BORDER}`, borderRadius: 16, overflow: "hidden", fontSize: "0.8rem" }}>
+      {/* Tarayıcı çubuğu */}
+      <div style={{ background: "#161820", padding: "0.65rem 1rem", display: "flex", alignItems: "center", gap: "0.5rem", borderBottom: `1px solid ${BORDER}` }}>
+        <span style={{ width: 10, height: 10, borderRadius: "50%", background: "#FF5F57" }} />
+        <span style={{ width: 10, height: 10, borderRadius: "50%", background: "#FEBC2E" }} />
+        <span style={{ width: 10, height: 10, borderRadius: "50%", background: "#28C840" }} />
+        <div style={{ flex: 1, display: "flex", justifyContent: "center" }}>
+          <span style={{ background: "rgba(255,255,255,0.05)", border: `1px solid ${BORDER}`, borderRadius: 7, padding: "0.2rem 0.9rem", color: SUB, fontSize: "0.68rem", display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
+            <Lock size={10} color={G} /> sunucun.com
+          </span>
+        </div>
+      </div>
+      {/* Site gövdesi */}
+      <div style={{ padding: "1rem 1.1rem 1.2rem" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1.1rem" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontWeight: 800 }}>
+            <span style={{ width: 22, height: 22, borderRadius: 6, background: `linear-gradient(135deg, ${G}, #059669)`, display: "inline-flex", alignItems: "center", justifyContent: "center" }}><Pickaxe size={12} color="#fff" /></span>
+            Sunucun Network
+          </div>
+          <div style={{ display: "flex", gap: "0.75rem", color: SUB, fontSize: "0.68rem" }}>
+            {nav.map((n, i) => <span key={n} style={{ color: i === 0 ? TEXT : SUB }}>{n}</span>)}
+          </div>
+        </div>
+        <div style={{ borderRadius: 12, padding: "1.1rem", background: `linear-gradient(135deg, ${G}22, ${P}18)`, border: `1px solid ${G}30`, marginBottom: "0.75rem" }}>
+          <div style={{ fontSize: "1.15rem", fontWeight: 900, letterSpacing: "-0.02em", marginBottom: "0.35rem" }}>Survival · Skyblock · Etkinlik</div>
+          <div style={{ color: SUB, fontSize: "0.72rem", marginBottom: "0.8rem" }}>1.21 sürümüyle her gün açık. Discord'a katıl, kuralları oku, oyuna gir.</div>
+          <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+            <span style={{ background: "rgba(0,0,0,0.35)", border: `1px solid ${BORDER}`, borderRadius: 8, padding: "0.4rem 0.7rem", fontFamily: "'JetBrains Mono', monospace", fontSize: "0.7rem", display: "inline-flex", alignItems: "center", gap: "0.4rem" }}>
+              play.sunucun.com <Copy size={11} color={SUB} />
+            </span>
+            <span style={{ background: "#5865F2", borderRadius: 8, padding: "0.4rem 0.7rem", fontSize: "0.7rem", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
+              <Di size={12} color="#fff" /> Discord'a Katıl
+            </span>
+          </div>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.6rem" }}>
+          <div style={{ background: CARD, border: `1px solid ${BORDER}`, borderRadius: 10, padding: "0.75rem" }}>
+            <div style={{ color: SUB, fontSize: "0.62rem", fontWeight: 700, letterSpacing: "0.06em", display: "flex", alignItems: "center", gap: "0.35rem" }}>
+              <span style={{ width: 6, height: 6, borderRadius: "50%", background: G, boxShadow: `0 0 6px ${G}`, animation: "pulse 2s ease-in-out infinite" }} /> SUNUCU AÇIK
+            </div>
+            <div style={{ fontSize: "1.3rem", fontWeight: 900, marginTop: "0.2rem" }}>128<span style={{ color: MUT, fontSize: "0.8rem", fontWeight: 700 }}> / 500</span></div>
+            <div style={{ color: MUT, fontSize: "0.62rem" }}>oyuncu çevrimiçi</div>
+          </div>
+          <div style={{ background: CARD, border: `1px solid ${BORDER}`, borderRadius: 10, padding: "0.75rem" }}>
+            <div style={{ color: SUB, fontSize: "0.62rem", fontWeight: 700, letterSpacing: "0.06em" }}>YETKİLİLER</div>
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.25rem", marginTop: "0.35rem" }}>
+              {staff.map(s => (
+                <div key={s.n} style={{ display: "flex", alignItems: "center", gap: "0.35rem", fontSize: "0.66rem", color: SUB }}>
+                  <span style={{ width: 6, height: 6, borderRadius: 2, background: s.c }} /> {s.n}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+      {/* Alt çubuk */}
+      <div style={{ background: `${G}`, padding: "0.4rem 1rem", display: "flex", alignItems: "center", gap: "1rem" }}>
+        <span style={{ color: "#fff", fontSize: "0.68rem", fontWeight: 600, display: "flex", alignItems: "center", gap: "0.35rem" }}>
+          <Radio size={11} /> CANLI VERİ · GÖKTÜRK BOTUNDAN
+        </span>
+        <span style={{ color: "rgba(255,255,255,0.8)", fontSize: "0.68rem", marginLeft: "auto" }}>örnek site</span>
+      </div>
+    </div>
+  );
+}
+
 /* ─── LOADING SCREEN ─── */
 function LoadingScreen({ onDone }: { onDone: () => void }) {
   useEffect(() => {
@@ -229,7 +310,7 @@ function LoadingScreen({ onDone }: { onDone: () => void }) {
         animate={{ opacity: 1 }}
         transition={{ delay: 0.55 }}
         style={{ fontSize: "0.72rem", color: MUT, letterSpacing: "0.1em", fontWeight: 600, textTransform: "uppercase", position: "relative" }}>
-        Discord Bot & Yazılım Atölyesi
+        Discord Bot & Web Sitesi Atölyesi
       </motion.div>
     </motion.div>
   );
@@ -247,6 +328,7 @@ export default function Home() {
   const [copied, setCopied] = useState<string | null>(null);
   const [pkgTab, setPkgTab] = useState<"all" | "baslangic" | "dengeli" | "gelismis" | "pro">("all");
   const [selectedPkg, setSelectedPkg] = useState("gelismis");
+  const [pkgCat, setPkgCat] = useState<PackageCategory>("bot");
   const particles = useMemo(() =>
     Array.from({ length: 55 }, (_, i) => ({
       id: i,
@@ -278,7 +360,15 @@ export default function Home() {
 
   const sitePackages = usePackages();
   const PKGS = useMemo(() => sitePackages.map(toPkg), [sitePackages]);
-  const featured = PKGS.find(p => p.highlight) ?? PKGS[0]!;
+  const catPkgs = useMemo(() => PKGS.filter(p => p.category === pkgCat), [PKGS, pkgCat]);
+  const featured = catPkgs.find(p => p.highlight) ?? catPkgs[0] ?? PKGS[0]!;
+  /** Paket bölümünü değiştirir ve o bölümün öne çıkan paketini seçer. */
+  const openCategory = useCallback((cat: PackageCategory) => {
+    setPkgCat(cat);
+    const list = PKGS.filter(p => p.category === cat);
+    const pick = list.find(p => p.highlight) ?? list[0];
+    if (pick) setSelectedPkg(pick.id);
+  }, [PKGS]);
 
   return (
     <div style={{ background: BG, color: TEXT, minHeight: "100vh", fontFamily: "'Space Grotesk','Plus Jakarta Sans','Inter',sans-serif", overflowX: "hidden" }}>
@@ -413,12 +503,12 @@ export default function Home() {
 
             <h1 style={{ fontSize: "clamp(3.2rem,7vw,6.5rem)", fontWeight: 900, lineHeight: 0.95, letterSpacing: "-0.045em", marginBottom: "2rem" }}>
               <span style={{ display: "block", color: TEXT }}>Sunucunuz İçin</span>
-              <span className="grad-text" style={{ display: "block" }}>Özel Discord</span>
-              <span style={{ display: "block", color: TEXT }}>Botları & Altyapı</span>
+              <span className="grad-text" style={{ display: "block" }}>Discord Botu</span>
+              <span style={{ display: "block", color: TEXT }}>ve Web Sitesi</span>
             </h1>
 
             <p style={{ fontSize: "1.1rem", color: SUB, lineHeight: 1.8, marginBottom: "2.75rem", maxWidth: 560, margin: "0 auto 2.75rem" }}>
-              Kendi VDS sunucumuzda 7/24 kesintisiz çalışan, resimli log tutan, bilet ve mülakat odalarını otomatik yöneten botunuzu birkaç saat içinde yayına alalım.
+              Kendi VDS sunucumuzda 7/24 çalışan Discord botunuzu ve canlı verisi bottan gelen web sitenizi aynı atölyede yapıyoruz. İkisi birbirine bağlı, ikisi de sizin.
             </p>
 
             <div style={{ display: "flex", gap: "0.85rem", flexWrap: "wrap", justifyContent: "center", marginBottom: "2.75rem" }}>
@@ -427,10 +517,10 @@ export default function Home() {
                 onMouseLeave={e => { (e.currentTarget as HTMLElement).style.boxShadow = `0 0 50px ${P}65, 0 8px 32px ${P}45`; (e.currentTarget as HTMLElement).style.transform = "translateY(0)"; }}>
                 Paketleri Gör <ArrowRight size={17} />
               </a>
-              <a href="#moduller" style={{ background: "rgba(255,255,255,0.05)", color: TEXT, border: `1px solid rgba(255,255,255,0.14)`, borderRadius: 12, padding: "1rem 2.2rem", fontSize: "1.05rem", fontWeight: 600, display: "flex", alignItems: "center", gap: "0.5rem", backdropFilter: "blur(12px)", transition: "border-color .2s, background .2s" }}
+              <a href="#web" style={{ background: "rgba(255,255,255,0.05)", color: TEXT, border: `1px solid rgba(255,255,255,0.14)`, borderRadius: 12, padding: "1rem 2.2rem", fontSize: "1.05rem", fontWeight: 600, display: "flex", alignItems: "center", gap: "0.5rem", backdropFilter: "blur(12px)", transition: "border-color .2s, background .2s" }}
                 onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = `rgba(255,255,255,0.28)`; (e.currentTarget as HTMLElement).style.background = "rgba(255,255,255,0.09)"; }}
                 onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = `rgba(255,255,255,0.14)`; (e.currentTarget as HTMLElement).style.background = "rgba(255,255,255,0.05)"; }}>
-                <Zap size={15} /> Modülleri İncele
+                <Globe size={15} /> Web Siteleri
               </a>
             </div>
 
@@ -496,16 +586,17 @@ export default function Home() {
               Ne istersen,<br /><span className="grad-text">tek atölyeden</span><br />tam kontrol.
             </h2>
             <p style={{ color: SUB, lineHeight: 1.8, fontSize: "0.95rem" }}>
-              Discord botu, web yönetim paneli, 7/24 VDS barındırma ve özel yazılım çözümlerinin tamamı aynı geliştirici tarafından, aynı çatı altında sunulur.
+              Discord botu, web sitesi, web yönetim paneli, 7/24 VDS barındırma ve özel yazılım çözümlerinin tamamı aynı geliştirici tarafından, aynı çatı altında sunulur.
             </p>
           </motion.div>
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(270px,1fr))", gap: "1rem" }}>
             {[
               { id: "bot", icon: MessageCircle, name: "Discord Bot Geliştirme", category: "TEMEL HİZMET", desc: "TypeScript tabanlı, PM2 cluster altında çalışan Discord.js v14 botu. Kayıt, moderasyon, ticket ve daha fazlası.", feats: ["Kayıt, moderasyon, ticket sistemleri","Canvas 2D, Ses odaları, XP sistemi","Özel komutlar ve modüller"], price: "50₺", period: "aylık başlangıç", color: P, badge: "EN POPÜLER" },
+              { id: "site", icon: Globe, name: "Web Sitesi", category: "YENİ HİZMET", desc: "Sunucun, topluluğun ya da işin için mobil uyumlu site. Oyuncu sayısı ve Discord bilgileri bottan canlı gelir.", feats: ["Tanıtım ve topluluk siteleri","Canlı sunucu durumu ve yetkili listesi","Barındırma ve SSL dahil"], price: "750₺", period: "tek seferden başlayan", color: "#38BDF8", badge: "YENİ" },
               { id: "panel", icon: Lock, name: "Web Yönetim Paneli", category: "PRO ÖZELLİK", desc: "PBKDF2 256-bit şifrelemeli, HIBP korumalı, tarayıcıdan bot ayarlarını yönetebileceğin güvenli panel.", feats: ["HIBP şifre sızıntı koruması","Rol ve kanal yönetimi paneli","Log kayıtlarına tarayıcıdan erişim"], price: "350₺", period: "aylık (Pro pakette)", color: A, badge: "PRO" },
               { id: "vds", icon: Server, name: "7/24 VDS Barındırma", category: "ALTYAPI", desc: "Botun Göktürk Labs VDS sunucusunda izole servis olarak, PM2 cluster ile kesintisiz çalışır. Verilerin her gece şifrelenip bulut yedeğe alınır.", feats: ["PM2 cluster + otomatik yeniden başlatma","Her gece şifreli bulut yedekleme","Uptime monitoring ve alert sistemi"], price: "Dahil", period: "tüm paketlerde", color: G, badge: "DAHİL" },
-              { id: "ozel", icon: Brain, name: "Özel Yazılım & Otomasyon", category: "CUSTOM", desc: "Standart modüllerin dışında, sunucuna tamamen özel yazılmış sistemler ve Gemini AI entegrasyonları.", feats: ["Terzi usulü Discord entegrasyonları","Gemini AI destekli sohbet asistanı","Minecraft panel, webhook ve API köprüleri"], price: "150₺", period: "aylık başlangıç", color: "#38BDF8", badge: "CUSTOM" },
+              { id: "ozel", icon: Brain, name: "Özel Yazılım & Otomasyon", category: "CUSTOM", desc: "Standart modüllerin dışında, sunucuna tamamen özel yazılmış sistemler ve Gemini AI entegrasyonları.", feats: ["Terzi usulü Discord entegrasyonları","Gemini AI destekli sohbet asistanı","Minecraft panel, webhook ve API köprüleri"], price: "150₺", period: "aylık başlangıç", color: "#A78BFA", badge: "CUSTOM" },
             ].map((svc, i) => {
               const SvcIcon = svc.icon;
               return (
@@ -531,7 +622,7 @@ export default function Home() {
                       <div style={{ fontSize: "1.4rem", fontWeight: 900, color: svc.color, lineHeight: 1 }}>{svc.price}</div>
                       <div style={{ fontSize: "0.65rem", color: MUT, marginTop: "0.15rem" }}>{svc.period}</div>
                     </div>
-                    <a href="#paketler" style={{ background: `${svc.color}22`, color: svc.color, border: `1px solid ${svc.color}44`, borderRadius: 9, padding: "0.5rem 0.9rem", fontSize: "0.78rem", fontWeight: 700, display: "flex", alignItems: "center", gap: "0.35rem" }}>
+                    <a href="#paketler" onClick={() => openCategory(svc.id === "site" ? "site" : "bot")} style={{ background: `${svc.color}22`, color: svc.color, border: `1px solid ${svc.color}44`, borderRadius: 9, padding: "0.5rem 0.9rem", fontSize: "0.78rem", fontWeight: 700, display: "flex", alignItems: "center", gap: "0.35rem" }}>
                       Paket Seç <ArrowRight size={12} />
                     </a>
                   </div>
@@ -602,6 +693,70 @@ export default function Home() {
         </div>
       </section>
 
+      {/* ── WEB SİTELERİ ── */}
+      <section id="web" style={{ padding: "9rem 1.5rem", background: S1, borderTop: `1px solid ${BORDER}` }}>
+        <div style={{ maxWidth: 1280, margin: "0 auto" }}>
+          <Label text="YENİ · WEB SİTELERİ" color="#38BDF8" />
+          <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1.05fr", gap: isMobile ? "2.5rem" : "4rem", alignItems: "center" }}>
+            <motion.div initial={{ opacity: 0, y: 64, scale: 0.97 }} whileInView={{ opacity: 1, y: 0, scale: 1 }} viewport={{ once: true }} transition={SPRING_S}>
+              <h2 style={{ fontSize: "clamp(2.5rem,5vw,3.8rem)", fontWeight: 900, letterSpacing: "-0.035em", lineHeight: 1.05, marginBottom: "1.5rem" }}>
+                Botun hazır,<br /><span className="grad-text">sitesi de</span><br />aynı yerden.
+              </h2>
+              <p style={{ color: SUB, lineHeight: 1.8, fontSize: "0.95rem", marginBottom: "2rem", maxWidth: 520 }}>
+                Sunucun için hızlı, mobil uyumlu bir site yapıyoruz. Göktürk botu kullanıyorsan oyuncu sayısı, sunucu durumu ve yetkili listesi siteye kendiliğinden düşer; siteyi elle güncellemen gerekmez.
+              </p>
+              <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: "0.85rem", marginBottom: "2.25rem" }}>
+                {[
+                  { Icon: Radio, t: "Canlı veri", d: "Oyuncu sayısı, sunucu durumu, Discord üyeleri" },
+                  { Icon: Smartphone, t: "Mobil uyumlu", d: "Telefonda da hızlı açılır, düzgün görünür" },
+                  { Icon: Lock, t: "SSL ve barındırma", d: "1 yıl barındırma ve güvenli bağlantı dahil" },
+                  { Icon: Link2, t: "Senin alan adın", d: "Site kendi adresinde, senin adına kayıtlı" },
+                ].map(({ Icon, t, d }) => (
+                  <div key={t} style={{ display: "flex", gap: "0.75rem", alignItems: "flex-start" }}>
+                    <div style={{ background: "rgba(56,189,248,0.12)", borderRadius: 10, padding: "0.5rem", display: "flex", flexShrink: 0 }}><Icon size={16} color="#38BDF8" /></div>
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: "0.92rem" }}>{t}</div>
+                      <div style={{ color: SUB, fontSize: "0.8rem", lineHeight: 1.55 }}>{d}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
+                <a href="#paketler" onClick={() => openCategory("site")} style={{ background: "#38BDF8", color: "#04121C", borderRadius: 12, padding: "0.9rem 1.6rem", fontSize: "0.95rem", fontWeight: 800, display: "inline-flex", alignItems: "center", gap: "0.45rem" }}>
+                  Site Paketleri <ArrowRight size={15} />
+                </a>
+                <a href="#paketler" onClick={() => openCategory("tam")} style={{ background: CARD, color: TEXT, border: `1px solid ${BORDER}`, borderRadius: 12, padding: "0.9rem 1.6rem", fontSize: "0.95rem", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: "0.45rem" }}>
+                  Bot + Site Paketi
+                </a>
+              </div>
+            </motion.div>
+            <motion.div initial={{ opacity: 0, y: 42, scale: 0.97 }} whileInView={{ opacity: 1, y: 0, scale: 1 }} viewport={{ once: true }} transition={{ ...SPRING_C, delay: 0.1 }}
+              style={{ position: "relative" }}>
+              <div style={{ position: "absolute", inset: "-24px", background: "radial-gradient(ellipse, rgba(56,189,248,0.16) 0%, transparent 70%)", pointerEvents: "none" }} />
+              <div style={{ position: "relative", border: "1px solid rgba(56,189,248,0.25)", borderRadius: 20, overflow: "hidden" }}>
+                <SiteMockup />
+              </div>
+            </motion.div>
+          </div>
+
+          {/* Kimler için */}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(260px,1fr))", gap: "1rem", marginTop: "4.5rem" }}>
+            {[
+              { Icon: Pickaxe, t: "Minecraft sunucuları", d: "IP kopyalama, canlı oyuncu sayısı, kurallar, yetkililer, mağaza ve oy bağlantıları tek sayfada.", c: G },
+              { Icon: Users, t: "Discord toplulukları", d: "Topluluğun tanıtım sayfası: ne yaptığınız, kurallar, ekip ve tek tıkla Discord'a katılma.", c: PL },
+              { Icon: Briefcase, t: "İşletme ve kişisel siteler", d: "Kafe, atölye, portfolyo ya da mağaza vitrini. Kapsamı konuşup teklif usulü yapıyoruz.", c: A },
+            ].map(({ Icon, t, d, c }, i) => (
+              <motion.div key={t} initial={{ opacity: 0, y: 42, scale: 0.96 }} whileInView={{ opacity: 1, y: 0, scale: 1 }} viewport={{ once: true }} transition={{ ...SPRING_C, delay: i * 0.08 }}
+                style={{ background: CARD, border: `1px solid ${BORDER}`, borderRadius: 16, padding: "1.5rem" }}>
+                <div style={{ background: `${c}1A`, borderRadius: 11, padding: "0.6rem", display: "inline-flex", marginBottom: "0.9rem" }}><Icon size={18} color={c} /></div>
+                <h3 style={{ fontWeight: 800, fontSize: "1rem", marginBottom: "0.45rem" }}>{t}</h3>
+                <p style={{ color: SUB, fontSize: "0.83rem", lineHeight: 1.65 }}>{d}</p>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* ── HOW IT WORKS ── */}
       <section id="nasil" style={{ padding: "9rem 1.5rem", background: S1, borderTop: `1px solid ${BORDER}` }}>
         <div style={{ maxWidth: 1100, margin: "0 auto" }}>
@@ -659,13 +814,27 @@ export default function Home() {
               Her ihtiyaca ve<br />bütçeye uygun,<br /><span className="grad-text">şeffaf paketler.</span>
             </h2>
             <p style={{ color: SUB, lineHeight: 1.75, fontSize: "0.9rem" }}>
-              Tüm paketlerimiz 7/24 VDS barındırma dahil sunulur. Gizli ücret yok, port parası yok, kilit yok. Ödemeler Discord DM üzerinden geliştiriciyle birlikte netleştirilir.
+              Bot paketlerinde 7/24 VDS barındırma, site paketlerinde 1 yıl barındırma ve SSL dahildir. Gizli ücret yok. Ödemeler Discord DM üzerinden geliştiriciyle birlikte netleştirilir.
             </p>
           </motion.div>
 
+          {/* Bölüm sekmeleri: Discord Botu / Web Sitesi / Bot + Site */}
+          <div role="tablist" aria-label="Paket bölümü" style={{ display: "inline-flex", gap: "0.35rem", background: CARD, border: `1px solid ${BORDER}`, borderRadius: 14, padding: "0.35rem", marginBottom: "1.5rem", flexWrap: "wrap" }}>
+            {PACKAGE_CATEGORIES.map(c => {
+              const active = pkgCat === c.key;
+              const CatIcon = c.key === "bot" ? MessageCircle : c.key === "site" ? Globe : Store;
+              return (
+                <button key={c.key} role="tab" aria-selected={active} onClick={() => openCategory(c.key)}
+                  style={{ display: "inline-flex", alignItems: "center", gap: "0.45rem", background: active ? P : "transparent", color: active ? "#fff" : SUB, border: "none", borderRadius: 10, padding: "0.6rem 1.1rem", fontSize: "0.88rem", fontWeight: 700, cursor: "pointer", fontFamily: "inherit", transition: "background .2s, color .2s" }}>
+                  <CatIcon size={15} /> {c.label}
+                </button>
+              );
+            })}
+          </div>
+
           {/* Sol detay + Sağ seçici */}
           {(() => {
-            const sp = PKGS.find(p => p.id === selectedPkg) ?? featured;
+            const sp = catPkgs.find(p => p.id === selectedPkg) ?? featured;
             return (
               <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1.3fr 0.7fr", gap: "1.25rem", alignItems: "start" }}>
                 {/* Sol: seçili paketin büyük detay kartı */}
@@ -686,7 +855,7 @@ export default function Home() {
                       <h3 style={{ fontSize: "1.75rem", fontWeight: 900, letterSpacing: "-0.02em", marginBottom: "0.4rem" }}>{sp.name}</h3>
                       <p style={{ color: SUB, fontSize: "0.86rem", lineHeight: 1.65, marginBottom: "1.5rem" }}>{sp.desc}</p>
                       <div style={{ display: "flex", alignItems: "baseline", gap: "0.3rem", marginBottom: "1.75rem" }}>
-                        <span style={{ fontSize: "3rem", fontWeight: 900, color: sp.color, lineHeight: 1 }}>₺{sp.price}</span>
+                        <span style={{ fontSize: "3rem", fontWeight: 900, color: sp.color, lineHeight: 1 }}>{formatPrice(sp.price)}</span>
                         {sp.period && Number(sp.price) > 0 && <span style={{ color: SUB, fontSize: "0.9rem" }}>/ {sp.period}</span>}
                       </div>
                       <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem", marginBottom: "1.75rem" }}>
@@ -722,7 +891,7 @@ export default function Home() {
 
                 {/* Sağ: plan seçici */}
                 <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem", position: isMobile ? "static" : "sticky", top: "6rem" }}>
-                  {PKGS.map(pkg => {
+                  {catPkgs.map(pkg => {
                     const PkgIcon = pkg.icon;
                     const isActive = sp.id === pkg.id;
                     const isHighlight = pkg.highlight;
@@ -748,7 +917,7 @@ export default function Home() {
                             <div style={{ fontWeight: 800, fontSize: "0.88rem", color: TEXT, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{pkg.name}</div>
                           </div>
                           <div style={{ textAlign: "right", flexShrink: 0 }}>
-                            <div style={{ fontSize: "1.15rem", fontWeight: 900, color: isActive ? pkg.color : SUB, lineHeight: 1 }}>₺{pkg.price}</div>
+                            <div style={{ fontSize: "1.15rem", fontWeight: 900, color: isActive ? pkg.color : SUB, lineHeight: 1 }}>{formatPrice(pkg.price)}</div>
                             {pkg.period && Number(pkg.price) > 0 && <div style={{ fontSize: "0.6rem", color: MUT }}>{pkg.period}</div>}
                           </div>
                         </div>
