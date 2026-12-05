@@ -12,9 +12,9 @@ const MUT = "#64748B";
 const BORDER = "rgba(255,255,255,0.08)";
 
 const COLUMNS: { title: string; links: [string, string][] }[] = [
-  { title: "Hızlı linkler", links: [["Ana Sayfa", "/#top"], ["Modüller", "/#moduller"], ["Nasıl Çalışır?", "/#nasil"], ["Paketler", "/#paketler"]] },
-  { title: "Hizmetler", links: [["Discord Bot Hosting", "/#paketler"], ["Özel Bot Geliştirme", "/#iletisim"], ["Web Yönetim Paneli", "/#moduller"], ["Yetkili Başvuru", "/#moduller"]] },
-  { title: "Platform", links: [["Hakkımızda", "/#hakkimizda"], ["İletişim", "/#iletisim"], ["SSS", "/#sss"], ["Topluluk", COMMUNITY_URL], ["Yönetici paneli", "/yonetim"]] },
+  { title: "Hızlı linkler", links: [["Ana Sayfa", "/"], ["Discord Botu", "/discord-bot"], ["Web Sitesi", "/web-sitesi"], ["Hakkımızda", "/#hakkimizda"]] },
+  { title: "Hizmetler", links: [["Bot Modülleri", "/discord-bot#moduller"], ["Bot Paketleri", "/discord-bot#paketler"], ["Site Paketleri", "/web-sitesi#paketler"], ["Site Teklifi Al", "/web-sitesi#teklif"]] },
+  { title: "Platform", links: [["İletişim", "/#iletisim"], ["SSS", "/#sss"], ["Topluluk", COMMUNITY_URL], ["Yönetici paneli", "/yonetim"]] },
   { title: "Yasal", links: [["Gizlilik Politikası", "/gizlilik-politikasi"], ["Hizmet Şartları", "/hizmet-sartlari"], ["Sitemap", "/sitemap.xml"]] },
 ];
 
@@ -41,7 +41,7 @@ export default function Footer() {
         {/* Marka + bağlantılar */}
         <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "1.6fr repeat(4, 1fr)", gap: isMobile ? "2.25rem 1.5rem" : "2.5rem", paddingBottom: isMobile ? "3rem" : "4rem" }}>
           <div style={{ gridColumn: isMobile ? "1 / -1" : undefined }}>
-            <a href="/#top" style={{ display: "inline-flex", alignItems: "center", gap: "0.7rem", textDecoration: "none", color: TEXT }}>
+            <a href="/" style={{ display: "inline-flex", alignItems: "center", gap: "0.7rem", textDecoration: "none", color: TEXT }}>
               <img src={LOGO_URL} alt="Göktürk Labs logosu" style={{ width: 36, height: 36 }} />
               <span style={{ fontWeight: 700, fontSize: "1.3rem", letterSpacing: "-0.02em" }}>Göktürk <span style={{ color: PL }}>Labs</span></span>
             </a>
