@@ -55,11 +55,11 @@ export const DEFAULT_PACKAGES: SitePackage[] = [
   // ── Web sitesi (fiyatlar /yonetim'den değiştirilir) ──
   { key: "site-tanitim", category: "site", icon: "layout", badge: "Hızlı Teslim", name: "Tanıtım Sitesi", price: "750", period: "tek sefer", color: "#38BDF8", highlight: false, isVisible: true,
     description: "Sunucun ya da topluluğun için tek sayfalık, hızlı ve mobil uyumlu bir tanıtım sitesi.",
-    features: ["Tek sayfa: tanıtım, kurallar, yetkililer, SSS", "Discord'a katıl ve sunucu IP'si kopyalama butonu", "Senin logon ve renklerinle tasarım", "Mobil uyumlu, hızlı açılır", "Ücretsiz adres: siteadin.gokturk.me", "1 yıl barındırma + SSL dahil", "2 tur düzeltme hakkı"],
+    features: ["Tek sayfa: tanıtım, kurallar, yetkililer, SSS", "Discord'a katıl ve sunucu IP'si kopyalama butonu", "Senin logon ve renklerinle tasarım", "Mobil uyumlu, hızlı açılır", "Ücretsiz adres: siteadin.gokturk.me (çok yakında)", "1 yıl barındırma + SSL dahil", "2 tur düzeltme hakkı"],
     orderText: "Merhaba, Göktürk Labs Tanıtım Sitesi paketini almak istiyorum." },
   { key: "site-topluluk", category: "site", icon: "globe", badge: "En Çok Tercih Edilen", name: "Topluluk Sitesi", price: "1500", period: "tek sefer", color: "#7C3AED", highlight: true, isVisible: true,
     description: "Çok sayfalı sunucu sitesi: canlı sunucu durumu, Discord bilgileri ve duyurular kendiliğinden güncellenir.",
-    features: ["Tanıtım Sitesi'ndeki her şey", "Canlı oyuncu sayısı ve sunucu durumu", "Discord üye sayısı ve yetkili listesi bottan otomatik", "Duyuru, güncelleme ve kurallar sayfaları", "Mağaza ve oy sitesi bağlantıları", "Ücretsiz .gokturk.me adresi ya da kendi alan adın", "1 yıl barındırma + SSL dahil"],
+    features: ["Tanıtım Sitesi'ndeki her şey", "Canlı oyuncu sayısı ve sunucu durumu", "Discord üye sayısı ve yetkili listesi bottan otomatik", "Duyuru, güncelleme ve kurallar sayfaları", "Mağaza ve oy sitesi bağlantıları", "Ücretsiz .gokturk.me adresi (çok yakında) ya da kendi alan adın", "1 yıl barındırma + SSL dahil"],
     orderText: "Merhaba, Göktürk Labs Topluluk Sitesi paketini almak istiyorum." },
   { key: "site-ozel", category: "site", icon: "gem", badge: "Teklif Usulü", name: "Özel Web Sitesi", price: "Teklif", period: "", color: "#F59E0B", highlight: false, isVisible: true,
     description: "İşletme, portfolyo ya da mağaza vitrini: sıfırdan tasarlanan, yönetim paneli olan özel site.",

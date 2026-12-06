@@ -95,7 +95,7 @@ const FAQS: { q: string; a: string; v: View[] }[] = [
   { v: ["home", "bot"], q: "Sunucu verilerim güvende mi?", a: "Göktürk Labs hiçbir sunucu verisini üçüncü taraflarla paylaşmaz veya satmaz. Tüm veriler şifreli depolanır ve her gece şifreli bulut yedeği alınır." },
   { v: ["bot"], q: "Botumun verileri yedekleniyor mu?", a: "Evet. Tüm bot verileri, ayarları ve kayıtları her gece otomatik olarak paketlenir, sunucudan çıkmadan önce şifrelenir ve bulut yedekleme alanına yüklenir. Son 14 günün günlük, son 8 haftanın haftalık yedeği saklanır. Şifreleme anahtarı yalnızca Göktürk Labs'tadır; bulut sağlayıcısı dahil kimse yedeklerin içeriğini okuyamaz. Bir sorun olduğunda botunuz en yakın yedekten geri yüklenir." },
   { v: ["site"], q: "Restoran, kafe ya da dükkânım için site yapıyor musunuz?", a: "Evet. Menü ve fiyatlar, çalışma saatleri, adres ve harita, telefonla arama ve WhatsApp butonu, fotoğraf galerisi olan tek sayfalık ya da birkaç sayfalık siteler yapıyoruz. Discord veya oyun sunucusu şartı yok." },
-  { v: ["site"], q: "Web sitesi için alan adı (domain) gerekli mi?", a: "Gerekli değil. Alan adı almak istemezsen siten ücretsiz olarak siteadin.gokturk.me adresinde yayınlanır (örnek: lokantakervan.gokturk.me). Kendi alan adın varsa siteyi ona bağlarız; yoksa birlikte seçip alırız, alan adı senin adına kayıtlı olur ve ücreti ayrıca ödenir. Site paketlerinde 1 yıl barındırma ve SSL sertifikası dahildir." },
+  { v: ["site"], q: "Web sitesi için alan adı (domain) gerekli mi?", a: "Gerekli değil. Çok yakında: alan adı almak istemezsen siten ücretsiz olarak siteadin.gokturk.me adresinde yayınlanacak (örnek: lokantakervan.gokturk.me). Kendi alan adın varsa siteyi ona bağlarız; yoksa birlikte seçip alırız, alan adı senin adına kayıtlı olur ve ücreti ayrıca ödenir. Site paketlerinde 1 yıl barındırma ve SSL sertifikası dahildir." },
   { v: ["site"], q: "Web sitesi ne kadar sürede teslim edilir?", a: "Tanıtım Sitesi genellikle 2–3 gün, Topluluk Sitesi 5–7 gün içinde teslim edilir. Özel web sitelerinde süre, kapsam konuşulduktan sonra netleşir. Site önce sana önizleme olarak gösterilir, onayından sonra yayına alınır." },
   { v: ["site"], q: "Sitedeki canlı veriler nereden geliyor?", a: "Topluluk Sitesi ve Tam Paket'te oyuncu sayısı, sunucu durumu, Discord üye sayısı ve yetkili listesi doğrudan Göktürk botundan ve oyun sunucusundan okunur. Bir yetkiliyi Discord'da değiştirdiğinde sitede de değişir; siteyi elle güncellemen gerekmez." },
   { v: ["site"], q: "Teslimden sonra sitede değişiklik yapılabilir mi?", a: "Her site paketinde 2 tur düzeltme hakkı vardır. Teslimden sonraki değişiklik isteklerini e-postayla ya da Discord DM'den iletebilirsin; kapsamına göre birlikte değerlendirilir." },
@@ -898,7 +898,7 @@ export default function Home({ view = "home" }: { view?: View }) {
             {[
               { Icon: Smartphone, t: "Mobil uyumlu", d: "Telefonda hızlı açılır" },
               { Icon: Lock, t: "SSL ve barındırma", d: "1 yıl dahil" },
-              { Icon: Link2, t: "Ücretsiz adres", d: "siteadin.gokturk.me ya da kendi alan adın" },
+              { Icon: Link2, t: "Ücretsiz adres", d: "siteadin.gokturk.me · çok yakında" },
               { Icon: Search, t: "Google'da görünür", d: "Başlık, açıklama, harita kaydı" },
             ].map(({ Icon, t, d }) => (
               <div key={t} style={{ display: "flex", gap: "0.7rem", alignItems: "flex-start", background: "rgba(56,189,248,0.05)", border: "1px solid rgba(56,189,248,0.15)", borderRadius: 13, padding: "0.95rem" }}>
