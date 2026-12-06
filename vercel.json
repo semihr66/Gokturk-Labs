@@ -35,6 +35,29 @@
       }
     },
     {
+      "src": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.gokturk.me"
+        }
+      ],
+      "status": 308,
+      "headers": {
+        "Location": "https://gokturk.me/$1"
+      }
+    },
+    {
+      "src": "/((?!gokturk-labs-logo\\.png$|favicon\\.ico$).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "gokturk.me"
+        }
+      ],
+      "dest": "/alt-alan.html"
+    },
+    {
       "handle": "filesystem"
     },
     {
