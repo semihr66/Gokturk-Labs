@@ -11,7 +11,7 @@ import {
   ExternalLink, MessageCircle, Menu, X, Zap, Activity,
   Flame, Crown, Ban, Headphones, Lightbulb, Mail,
   Smartphone, Link2, Radio, Store, Briefcase,
-  UtensilsCrossed, Wrench, Palette, Send, MapPin, Search, Clock, BadgeCheck, Hash,
+  UtensilsCrossed, Wrench, Palette, Send, MapPin, Search, Clock, BadgeCheck, Hash, Vote, Trophy,
 } from "lucide-react";
 import { Link } from "wouter";
 
@@ -66,12 +66,14 @@ const MODS: Mod[] = [
   { tag: "MANAGEMENT", name: "Şifreli Web Yönetim Paneli", icon: Lock, badge: "PRO", desc: "Tarayıcıdan bot ayarlarını, logları ve rolleri PBKDF2 256-bit güvenliğiyle yönet.", feats: ["PBKDF2 256-Bit","HIBP Şifre Sızıntı Kalkanı"] },
   { tag: "TELEMETRY", name: "Davet Takip Sistemi", icon: Globe, desc: "Gelişmiş davet analitiği, sahte üye filtresi ve otomatik davet sayacı.", feats: ["Sahte Hesap Tespiti","Canlı Log Kanalı"] },
   { tag: "AUDIO", name: "Özel Ses Odaları & HD Müzik", icon: Music, desc: "Odaya girince otomatik kilitli özel oda + 128 kbps Spotify/YouTube müzik.", feats: ["Tıkla-Oluşsun Oda","128 kbps Ultra HD Müzik"] },
-  { tag: "MEDIA", name: "YouTube & Canlı Yayın Bildirim", icon: Youtube, isNew: true, desc: "Kanal bağla; yeni video ve canlı yayınlarda anlık Discord bildirimleri al.", feats: ["Sıfır Gecikme RSS Motoru","Özel Rol Etiketi"] },
+  { tag: "MEDIA", name: "YouTube, Kick & Twitch Bildirim", icon: Youtube, isNew: true, desc: "Kanal bağla; YouTube videolarında, Kick ve Twitch canlı yayınlarında anlık Discord bildirimi al.", feats: ["Kick & Twitch Canlı Yayın","Özel Rol Etiketi"] },
   { tag: "ENGAGEMENT", name: "Seviye & XP Sistemi", icon: Star, desc: "Aktiviteye dayalı XP, kişiselleştirilebilir SVG rank kartı ve liderlik tablosu.", feats: ["Ses & Metin Çift XP","Özel SVG Rank Kartı"] },
   { tag: "EVENTS", name: "Çekiliş Sistemi", icon: Gift, desc: "Zaman ayarlı, kriter destekli çekiliş motoru. Rol şartı ve yedek talihli seçer.", feats: ["Kriptografik RNG Seçim","Rol & Katılım Şartı"] },
   { tag: "COMMUNITY", name: "Eğlence Modülleri", icon: Gamepad2, desc: "Mini oyunlar, şans komutları ve interaktif araçlarla topluluk etkileşimini artır.", feats: ["İnteraktif Oyun Menüsü","Şans ve Zar Komutları"] },
   { tag: "INTELLIGENCE", name: "Gemini AI Entegrasyonu", icon: Brain, desc: "Çok katmanlı Google Gemini 2.5 Flash ile sunucu hafızalı AI sohbet asistanı.", feats: ["Google Gemini 2.5 Flash","Sunucu Hafızası"] },
   { tag: "YOUTUBE", name: "Abone Doğrulama", icon: BadgeCheck, isNew: true, desc: "Üye YouTube abonelik ekran görüntüsünü atar; yapay zekâ ~2 saniyede inceler ya da yetkili tek tıkla onaylar, abone rolü otomatik verilir.", feats: ["Yapay Zekâ veya Yetkili Onayı","Sahte Görsel Koruması"] },
+  { tag: "COMMUNITY", name: "Öneri Sistemi", icon: Vote, isNew: true, desc: "Öneriler oylanabilir karta dönüşür; yetkili gerekçeyle kabul eder ya da reddeder, öneri sahibine DM gider.", feats: ["👍/👎 Oylama","Yetkili Kararı & DM"] },
+  { tag: "MANAGEMENT", name: "Yetkili Performans Raporu", icon: Trophy, isNew: true, desc: "Yetkili başına kapatılan ticket, müşteri puanı ve verilen cezalar. Her pazartesi otomatik haftalık rapor.", feats: ["Ticket & Puan İstatistiği","Haftalık Otomatik Rapor"] },
   { tag: "COMMUNITY", name: "Sayı & Kelime Oyunları", icon: Hash, isNew: true, desc: "Sayı sayma ve son harften kelime türetme kanalları. Üst üste yazma engeli, TDK sözlük kontrolü, rekor ve sıralama.", feats: ["TDK Sözlük Kontrolü","Rekor & Sıralama"] },
   { tag: "MINECRAFT", name: "Minecraft Sunucu Sistemleri", icon: Pickaxe, isNew: true, desc: "GokturkLabs.jar plugin ile oyun ⇄ Discord sohbet köprüsü, canlı konsol, TPS/RAM uyarıları ve otomatik güncellenen durum kartı.", feats: ["Sohbet Köprüsü & Canlı Konsol","TPS Uyarısı & Bakım Modu"] },
 ];
@@ -104,7 +106,7 @@ const FAQS: { q: string; a: string; v: View[] }[] = [
   { v: ["bot"], q: "Birden fazla sunucu için aynı botu kullanabilir miyim?", a: "Her sunucu ayrı bir izole bot servisi alır; ancak 2–3 sunucuda tolerans gösterilmektedir. Bununla birlikte, lisans sistemi nedeniyle yetki verebilmemiz için ek sunucuları beyan etmeniz ve guild ID iletmeniz gerekmektedir. Daha fazla sunucu için indirimli çoklu sunucu teklifleri konusunda Discord DM'den iletişime geçebilirsiniz." },
 ];
 
-const MARQUEE1 = ["Güvenlik & Moderasyon","Log Tutma","Butonlu Ticket","Yetkili Başvuru","Seviye & XP","Karşılama Sistemi","HD Müzik","Çekiliş Motoru","Gemini AI","Abone Doğrulama","Kelime Oyunu","YouTube Bildirim","Davet Takip","Ses Sayaçları"];
+const MARQUEE1 = ["Güvenlik & Moderasyon","Log Tutma","Butonlu Ticket","Yetkili Başvuru","Seviye & XP","Karşılama Sistemi","HD Müzik","Çekiliş Motoru","Gemini AI","Abone Doğrulama","Kelime Oyunu","Öneri Sistemi","Yetkili Raporu","Kick & Twitch Bildirim","Davet Takip","Ses Sayaçları"];
 const MARQUEE2 = ["DISCORD.JS v14","TYPESCRIPT","NODE.JS v20","PM2 CLUSTER","SQLITE","AES-256","PBKDF2","VDS 7/24","ŞİFRELİ BULUT YEDEK","GOOGLE GEMINI","CANVAS 2D","RSS ENGINE","WEBHOOK API"];
 
 const NAVS: Record<View, { label: string; href: string }[]> = {
@@ -688,7 +690,7 @@ export default function Home({ view = "home" }: { view?: View }) {
 
             <p style={{ fontSize: "1.1rem", color: SUB, lineHeight: 1.8, marginBottom: "2.75rem", maxWidth: 580, margin: "0 auto 2.75rem" }}>
               {view === "bot"
-                ? "Kendi VDS sunucumuzda 7/24 çalışan, lisans korumalı Discord botu. Kayıt, moderasyon, ticket, log ve 20'den fazla modül; doğrudan geliştiriciyle."
+                ? "Kendi VDS sunucumuzda 7/24 çalışan, lisans korumalı Discord botu. Kayıt, moderasyon, ticket, log ve 22'den fazla modül; doğrudan geliştiriciyle."
                 : view === "site"
                 ? "Restoran, kafe, dükkân, servis, portfolyo ya da oyun sunucusu için hızlı ve mobil uyumlu site. Barındırma ve SSL dahil; Discord bilmen gerekmez."
                 : "Discord sunucunuz için 7/24 çalışan bot, işiniz ya da topluluğunuz için web sitesi. İkisini de aynı geliştirici yapar; hangisine ihtiyacın varsa ondan başla."}
@@ -751,12 +753,12 @@ export default function Home({ view = "home" }: { view?: View }) {
             { n: "1 yıl", l: "Barındırma + SSL Dahil", c: G },
             { n: "2 tur", l: "Ücretsiz Düzeltme", c: "#38BDF8" },
           ] : view === "home" ? [
-            { n: "20+", l: "Bot Modülü", c: PL },
+            { n: "22+", l: "Bot Modülü", c: PL },
             { n: "7/24", l: "VDS Uptime", c: G },
             { n: "₺50", l: "Bot Başlangıç (Aylık)", c: A },
             { n: "₺750", l: "Site Başlangıç (Tek Sefer)", c: "#38BDF8" },
           ] : [
-            { n: "20+", l: "Bot Modülü", c: PL },
+            { n: "22+", l: "Bot Modülü", c: PL },
             { n: "7/24", l: "VDS Uptime", c: G },
             { n: "₺50", l: "Başlangıç Fiyatı", c: A },
             { n: "100%", l: "Müşteri Memnuniyeti", c: "#38BDF8" },
@@ -802,7 +804,7 @@ export default function Home({ view = "home" }: { view?: View }) {
               {
                 href: "/discord-bot", icon: MessageCircle, color: P, colorL: PL, tag: "DISCORD SUNUCULARI İÇİN", name: "Discord Botu",
                 desc: "Kendi VDS sunucumuzda 7/24 çalışan, sadece senin sunucunda çalışacak şekilde lisanslı bot.",
-                feats: ["Kayıt, moderasyon, ticket, log ve 20+ modül", "Lisans koruması: botun başka sunucuda çalışmaz", "Her gece şifreli bulut yedek", "Pro'da tarayıcıdan yönetim paneli"],
+                feats: ["Kayıt, moderasyon, ticket, log ve 22+ modül", "Lisans koruması: botun başka sunucuda çalışmaz", "Her gece şifreli bulut yedek", "Pro'da tarayıcıdan yönetim paneli"],
                 price: "₺50", period: "aylık başlangıç (ücretsiz paket de var)", cta: "Bot Sayfasına Git",
               },
               {
