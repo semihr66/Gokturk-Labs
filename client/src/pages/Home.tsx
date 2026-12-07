@@ -381,8 +381,8 @@ function References({ isMobile }: { isMobile: boolean }) {
               className="card-glow"
               style={{ ...GLASS, border: `1px solid ${BORDER}`, borderRadius: 20, padding: "1.6rem", display: "flex", flexDirection: "column", gap: "1.1rem" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "0.9rem" }}>
-                {r.icon
-                  ? <img src={r.icon} alt="" width={56} height={56} style={{ borderRadius: 16, flexShrink: 0 }} />
+                {(r.key === "mydramc" || r.key === "saturnmc" || r.icon)
+                  ? <img src={r.key === "mydramc" || r.key === "saturnmc" ? `/ref/${r.key}.png` : r.icon!} alt={`${r.name} logosu`} width={56} height={56} style={{ borderRadius: 16, flexShrink: 0, objectFit: "cover" }} />
                   : <div style={{ width: 56, height: 56, borderRadius: 16, background: `${P}26`, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, fontSize: "1.4rem", color: PL, flexShrink: 0 }}>{r.name[0]}</div>}
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontWeight: 900, fontSize: "1.3rem", letterSpacing: "-0.02em" }}>{r.name}</div>
