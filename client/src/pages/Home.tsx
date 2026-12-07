@@ -111,6 +111,7 @@ const NAVS: Record<View, { label: string; href: string }[]> = {
   home: [
     { label: "Discord Botu", href: "/discord-bot" },
     { label: "Web Sitesi", href: "/web-sitesi" },
+    { label: "Referanslar", href: "#referanslar" },
     { label: "Hakkımızda", href: "#hakkimizda" },
     { label: "İletişim", href: "#iletisim" },
     { label: "SSS", href: "#sss" },
@@ -119,6 +120,7 @@ const NAVS: Record<View, { label: string; href: string }[]> = {
     { label: "Modüller", href: "#moduller" },
     { label: "Nasıl Çalışır?", href: "#nasil" },
     { label: "Paketler", href: "#paketler" },
+    { label: "Referanslar", href: "#referanslar" },
     { label: "SSS", href: "#sss" },
     { label: "Web Sitesi", href: "/web-sitesi" },
   ],
@@ -338,6 +340,73 @@ function RestaurantMockup() {
         <div style={{ marginTop: "0.6rem", background: ORANGE, color: "#1a0d02", borderRadius: 9, padding: "0.6rem", textAlign: "center", fontWeight: 800, fontSize: "0.78rem" }}>Ara ve rezervasyon yap</div>
       </div>
     </div>
+  );
+}
+
+/* Referanslar: Göktürk botu kullanan sunucular. Ad/ikon/üye sayısı /api/references'tan (Discord davet bilgisi) gelir. */
+type Ref = { key: string; name: string; kind: string; modules: string[]; invite: string; icon: string | null; members: number | null; online: number | null };
+const REFS_FALLBACK: Ref[] = [
+  { key: "mydramc", name: "MydraMC", kind: "Minecraft sunucusu", modules: ["Moderasyon", "Ticket", "Yetkili başvuru", "Sunucu koruma", "Çekiliş"], invite: "https://discord.gg/K8KecHTx9", icon: null, members: null, online: null },
+  { key: "saturnmc", name: "SatürnMC", kind: "Minecraft sunucusu", modules: ["Ticket", "Yetkili başvuru"], invite: "https://discord.gg/vvTjg3JssC", icon: null, members: null, online: null },
+];
+
+function References({ isMobile }: { isMobile: boolean }) {
+  const [refs, setRefs] = useState<Ref[]>(REFS_FALLBACK);
+  useEffect(() => {
+    const c = new AbortController();
+    fetch("/api/references", { signal: c.signal })
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => { if (Array.isArray(d?.references) && d.references.length) setRefs(d.references); })
+      .catch(() => undefined);
+    return () => c.abort();
+  }, []);
+  return (
+    <section id="referanslar" style={{ padding: "9rem 1.5rem", borderTop: `1px solid ${BORDER}` }}>
+      <div style={{ maxWidth: 1100, margin: "0 auto" }}>
+        <Label text="REFERANSLAR" color={G} />
+        <motion.div initial={{ opacity: 0, y: 64, scale: 0.97 }} whileInView={{ opacity: 1, y: 0, scale: 1 }} viewport={{ once: true }} transition={SPRING_S}
+          style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: "2rem", marginBottom: "3rem", alignItems: "end" }}>
+          <h2 style={{ fontSize: "clamp(2.5rem,5vw,3.8rem)", fontWeight: 900, letterSpacing: "-0.035em", lineHeight: 1.05 }}>
+            Botlarımız<br /><span className="grad-text">şu an burada</span><br />çalışıyor.
+          </h2>
+          <p style={{ color: SUB, lineHeight: 1.8, fontSize: "0.95rem" }}>
+            Uydurma logo ya da sahte yorum yok. Göktürk Labs botunu kullanan gerçek sunucular; üye sayıları Discord'dan canlı gelir. Katılıp botu çalışırken görebilirsin.
+          </p>
+        </motion.div>
+        <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: "1.1rem" }}>
+          {refs.map((r, i) => (
+            <motion.div key={r.key} initial={{ opacity: 0, y: 42, scale: 0.97 }} whileInView={{ opacity: 1, y: 0, scale: 1 }} viewport={{ once: true }} transition={{ ...SPRING_C, delay: i * 0.1 }}
+              className="card-glow"
+              style={{ ...GLASS, border: `1px solid ${BORDER}`, borderRadius: 20, padding: "1.6rem", display: "flex", flexDirection: "column", gap: "1.1rem" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.9rem" }}>
+                {r.icon
+                  ? <img src={r.icon} alt="" width={56} height={56} style={{ borderRadius: 16, flexShrink: 0 }} />
+                  : <div style={{ width: 56, height: 56, borderRadius: 16, background: `${P}26`, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, fontSize: "1.4rem", color: PL, flexShrink: 0 }}>{r.name[0]}</div>}
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontWeight: 900, fontSize: "1.3rem", letterSpacing: "-0.02em" }}>{r.name}</div>
+                  <div style={{ color: SUB, fontSize: "0.82rem" }}>{r.kind}</div>
+                </div>
+              </div>
+              {r.members !== null && (
+                <div style={{ display: "flex", gap: "1.25rem", fontSize: "0.85rem" }}>
+                  <span style={{ color: TEXT, fontWeight: 700 }}>{r.members} <span style={{ color: SUB, fontWeight: 500 }}>üye</span></span>
+                  {r.online !== null && <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", color: TEXT, fontWeight: 700 }}><span style={{ width: 7, height: 7, borderRadius: "50%", background: G }} />{r.online} <span style={{ color: SUB, fontWeight: 500 }}>çevrim içi</span></span>}
+                </div>
+              )}
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
+                {r.modules.map(m => (
+                  <span key={m} style={{ background: `${P}18`, border: `1px solid ${P}33`, color: PL, borderRadius: 8, padding: "0.25rem 0.6rem", fontSize: "0.74rem", fontWeight: 700 }}>{m}</span>
+                ))}
+              </div>
+              <a href={r.invite} target="_blank" rel="noopener noreferrer"
+                style={{ marginTop: "auto", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "0.45rem", background: "rgba(88,101,242,.18)", border: "1px solid rgba(88,101,242,.4)", color: TEXT, borderRadius: 11, padding: "0.75rem", fontSize: "0.9rem", fontWeight: 700 }}>
+                <Di size={16} color="#8EA1FF" /> Sunucuya katıl
+              </a>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -1154,6 +1223,8 @@ export default function Home({ view = "home" }: { view?: View }) {
         </div>
       </section>
       </>)}
+
+            {view !== "site" && <References isMobile={isMobile} />}
 
             {view === "home" && (<>
 {/* ── ABOUT (ek 5+6) — MangooHost stili ── */}

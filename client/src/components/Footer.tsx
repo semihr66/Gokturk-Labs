@@ -14,7 +14,7 @@ const BORDER = "rgba(255,255,255,0.08)";
 const COLUMNS: { title: string; links: [string, string][] }[] = [
   { title: "Hızlı linkler", links: [["Ana Sayfa", "/"], ["Discord Botu", "/discord-bot"], ["Web Sitesi", "/web-sitesi"], ["Hakkımızda", "/#hakkimizda"]] },
   { title: "Hizmetler", links: [["Bot Modülleri", "/discord-bot#moduller"], ["Bot Paketleri", "/discord-bot#paketler"], ["Site Paketleri", "/web-sitesi#paketler"], ["Site Teklifi Al", "/web-sitesi#teklif"]] },
-  { title: "Platform", links: [["İletişim", "/#iletisim"], ["SSS", "/#sss"], ["Topluluk", COMMUNITY_URL], ["Yönetici paneli", "/yonetim"]] },
+  { title: "Platform", links: [["İletişim", "/#iletisim"], ["SSS", "/#sss"], ["Sistem durumu", "https://status.gokturklabs.tech"], ["Topluluk", COMMUNITY_URL], ["Yönetici paneli", "/yonetim"]] },
   { title: "Yasal", links: [["Gizlilik Politikası", "/gizlilik-politikasi"], ["Hizmet Şartları", "/hizmet-sartlari"], ["Sitemap", "/sitemap.xml"]] },
 ];
 
