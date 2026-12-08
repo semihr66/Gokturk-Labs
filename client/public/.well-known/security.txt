@@ -1,6 +1,8 @@
 # Göktürk Labs güvenlik bildirimi
-# Bir güvenlik açığı bulduysanız lütfen herkese açık paylaşmadan önce bize bildirin.
+# Bir güvenlik açığı bulduysan lütfen bu adrese yaz. Bildirimler gizli tutulur ve en kısa sürede yanıtlanır.
+Contact: mailto:info@gokturklabs.tech
 Contact: https://dc.gg/gokturklabs
-Expires: 2027-11-25T00:00:00.000Z
+Expires: 2027-12-08T00:00:00.000Z
 Preferred-Languages: tr, en
 Canonical: https://www.gokturklabs.tech/.well-known/security.txt
+Policy: https://www.gokturklabs.tech/hizmet-sartlari
