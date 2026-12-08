@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /yonetim
+Disallow: /api/
+Disallow: /alt-alan.html
 
 Sitemap: https://www.gokturklabs.tech/sitemap.xml

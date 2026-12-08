@@ -1,21 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://www.gokturklabs.tech/</loc>
-    <lastmod>2026-11-20</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
-  </url>
-  <url>
-    <loc>https://www.gokturklabs.tech/hizmet-sartlari</loc>
-    <lastmod>2026-11-20</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>
-  <url>
-    <loc>https://www.gokturklabs.tech/gizlilik-politikasi</loc>
-    <lastmod>2026-11-20</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>
+  <url><loc>https://www.gokturklabs.tech/</loc><lastmod>2026-12-08</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://www.gokturklabs.tech/discord-bot</loc><lastmod>2026-12-08</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://www.gokturklabs.tech/web-sitesi</loc><lastmod>2026-12-08</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://www.gokturklabs.tech/hizmet-sartlari</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://www.gokturklabs.tech/gizlilik-politikasi</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.4</priority></url>
 </urlset>

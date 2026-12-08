@@ -65,7 +65,7 @@
       "dest": "/api/$1"
     },
     {
-      "src": "/(hizmet-sartlari|gizlilik-politikasi)/?",
+      "src": "/(hizmet-sartlari|gizlilik-politikasi|discord-bot|web-sitesi)/?",
       "dest": "/$1.html"
     },
     {

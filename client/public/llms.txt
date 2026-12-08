@@ -1,0 +1,24 @@
+# Göktürk Labs
+
+> Türkiye'de Discord botları ve web siteleri geliştiren bağımsız yazılım atölyesi. Projeyi yazan geliştiriciyle doğrudan çalışılır; aracı, müşteri temsilcisi ya da yapay zekâ destek botu yoktur.
+
+## Hizmetler
+
+- [Discord botu](https://www.gokturklabs.tech/discord-bot): Sunucuya özel kurulan, Göktürk Labs'ın kendi VDS sunucusunda 7/24 çalışan, lisans korumalı Discord botu. 22 modül: ticket (destek talebi), butonlu kayıt, moderasyon ve otomatik moderasyon, log, yetkili başvurusu, öneri sistemi, çekiliş, seviye/XP, karşılama, müzik (YouTube ve Spotify), YouTube/Kick/Twitch bildirimleri, yapay zekâ sohbeti ve görsel çizme, Minecraft sunucu köprüsü, sayı ve kelime oyunları. Veriler her gece şifrelenip yedeklenir. Özel modül de yazılır.
+- [Web sitesi](https://www.gokturklabs.tech/web-sitesi): Restoran, kafe, dükkân, portfolyo, şirket, Minecraft sunucusu ve Discord toplulukları için mobil uyumlu site. 1 yıl barındırma ve SSL dahil, 2 tur düzeltme. Discord kullanmayan işletmeler e-postayla teklif alabilir.
+
+## Fiyatlar (Türk lirası)
+
+- Discord botu: Başlangıç ücretsiz (30–35 üye şartı), Dengeli 50₺/ay, Gelişmiş 150₺/ay, Pro 350₺/ay.
+- Web sitesi: Tanıtım sitesi 750₺ (tek sefer), Topluluk sitesi 1500₺ (tek sefer), özel site teklif usulü.
+- Bot + Site paketleri: aylık 120₺'den, site kurulumu ücretsiz.
+
+## İletişim
+
+- E-posta: info@gokturklabs.tech
+- Discord: https://dc.gg/gokturklabs
+- Sistem durumu: https://status.gokturklabs.tech
+
+## Referanslar
+
+- MydraMC ve SatürnMC Minecraft sunucularının Discord botları Göktürk Labs tarafından yapıldı ve çalıştırılıyor.

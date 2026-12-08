@@ -14,6 +14,16 @@ const SITE = "https://www.gokturklabs.tech";
  */
 const STATIC_PAGES = [
   {
+    path: "/discord-bot",
+    title: "Discord Bot Yaptırma ve 7/24 Bot Barındırma — Göktürk Labs",
+    description: "Sunucuna özel Discord botu: ticket, kayıt, moderasyon, öneri, çekiliş, müzik ve Minecraft köprüsü dahil 22 modül. Kendi VDS'imizde 7/24, lisans korumalı, her gece şifreli yedek. Aylık 50₺'den başlar.",
+  },
+  {
+    path: "/web-sitesi",
+    title: "Web Sitesi Yaptırma: Restoran, Dükkân ve Oyun Sunucusu Siteleri — Göktürk Labs",
+    description: "Restoran, kafe, dükkân, portfolyo ve Minecraft sunucuları için hızlı, mobil uyumlu web sitesi. 1 yıl barındırma ve SSL dahil, 2 tur düzeltme. 750₺'den başlar, e-postayla ücretsiz teklif al.",
+  },
+  {
     path: "/hizmet-sartlari",
     title: "Hizmet Şartları — Göktürk Labs",
     description: "Göktürk Labs Discord bot ve yazılım hizmetlerinin kullanım şartları: hizmetler, kullanım kuralları, ödeme, iade ve sorumluluklar.",
