@@ -9,6 +9,8 @@ const REFS: Ref[] = [
     modules: ["Moderasyon", "Ticket", "Yetkili başvuru", "Sunucu koruma", "Çekiliş"] },
   { key: "saturnmc", invite: "vvTjg3JssC", fallbackName: "SatürnMC", kind: "Minecraft sunucusu",
     modules: ["Ticket", "Yetkili başvuru"] },
+  { key: "358", invite: "358", fallbackName: "#358", kind: "Topluluk sunucusu",
+    modules: ["Kayıt", "Moderasyon", "Sunucu koruma", "Müzik", "Yapay zekâ", "Oyunlar"] },
 ];
 
 type Out = { key: string; name: string; kind: string; modules: string[]; invite: string; icon: string | null; members: number | null; online: number | null };

@@ -345,11 +345,15 @@ function RestaurantMockup() {
   );
 }
 
+/** /ref/<key>.png olarak sitede duran logolar */
+const LOCAL_LOGOS = new Set(["mydramc", "saturnmc", "358"]);
+
 /* Referanslar: Göktürk botu kullanan sunucular. Ad/ikon/üye sayısı /api/references'tan (Discord davet bilgisi) gelir. */
 type Ref = { key: string; name: string; kind: string; modules: string[]; invite: string; icon: string | null; members: number | null; online: number | null };
 const REFS_FALLBACK: Ref[] = [
   { key: "mydramc", name: "MydraMC", kind: "Minecraft sunucusu", modules: ["Moderasyon", "Ticket", "Yetkili başvuru", "Sunucu koruma", "Çekiliş"], invite: "https://discord.gg/K8KecHTx9", icon: null, members: null, online: null },
   { key: "saturnmc", name: "SatürnMC", kind: "Minecraft sunucusu", modules: ["Ticket", "Yetkili başvuru"], invite: "https://discord.gg/vvTjg3JssC", icon: null, members: null, online: null },
+  { key: "358", name: "#358", kind: "Topluluk sunucusu", modules: ["Kayıt", "Moderasyon", "Sunucu koruma", "Müzik", "Yapay zekâ", "Oyunlar"], invite: "https://discord.gg/358", icon: null, members: null, online: null },
 ];
 
 function References({ isMobile }: { isMobile: boolean }) {
@@ -381,8 +385,8 @@ function References({ isMobile }: { isMobile: boolean }) {
               className="card-glow"
               style={{ ...GLASS, border: `1px solid ${BORDER}`, borderRadius: 20, padding: "1.6rem", display: "flex", flexDirection: "column", gap: "1.1rem" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "0.9rem" }}>
-                {(r.key === "mydramc" || r.key === "saturnmc" || r.icon)
-                  ? <img src={r.key === "mydramc" || r.key === "saturnmc" ? `/ref/${r.key}.png` : r.icon!} alt={`${r.name} logosu`} width={56} height={56} style={{ borderRadius: 16, flexShrink: 0, objectFit: "cover" }} />
+                {(LOCAL_LOGOS.has(r.key) || r.icon)
+                  ? <img src={LOCAL_LOGOS.has(r.key) ? `/ref/${r.key}.png` : r.icon!} alt={`${r.name} logosu`} width={56} height={56} style={{ borderRadius: 16, flexShrink: 0, objectFit: "cover" }} />
                   : <div style={{ width: 56, height: 56, borderRadius: 16, background: `${P}26`, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, fontSize: "1.4rem", color: PL, flexShrink: 0 }}>{r.name[0]}</div>}
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontWeight: 900, fontSize: "1.3rem", letterSpacing: "-0.02em" }}>{r.name}</div>
