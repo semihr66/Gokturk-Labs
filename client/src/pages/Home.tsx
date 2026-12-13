@@ -350,6 +350,10 @@ const LOCAL_LOGOS = new Set(["mydramc", "saturnmc", "358"]);
 
 /* Referanslar: Göktürk botu kullanan sunucular. Ad/ikon/üye sayısı /api/references'tan (Discord davet bilgisi) gelir. */
 type Ref = { key: string; name: string; kind: string; modules: string[]; invite: string; icon: string | null; members: number | null; online: number | null };
+/** Müşterilerin kendi yazdığı yorumlar (Discord'dan, izinle). Anahtar = Ref.key */
+const REF_QUOTES: Record<string, { text: string; by: string }> = {
+  "358": { text: "Mükemmel botçumuz, sabırla çok güzel ilgileniyor. Çok memnunum ❤️", by: "Sunucu sahibi" },
+};
 const REFS_FALLBACK: Ref[] = [
   { key: "mydramc", name: "MydraMC", kind: "Minecraft sunucusu", modules: ["Moderasyon", "Ticket", "Yetkili başvuru", "Sunucu koruma", "Çekiliş"], invite: "https://discord.gg/K8KecHTx9", icon: null, members: null, online: null },
   { key: "saturnmc", name: "SatürnMC", kind: "Minecraft sunucusu", modules: ["Ticket", "Yetkili başvuru"], invite: "https://discord.gg/vvTjg3JssC", icon: null, members: null, online: null },
@@ -404,6 +408,12 @@ function References({ isMobile }: { isMobile: boolean }) {
                   <span key={m} style={{ background: `${P}18`, border: `1px solid ${P}33`, color: PL, borderRadius: 8, padding: "0.25rem 0.6rem", fontSize: "0.74rem", fontWeight: 700 }}>{m}</span>
                 ))}
               </div>
+              {REF_QUOTES[r.key] && (
+                <figure style={{ margin: 0, borderLeft: `3px solid ${P}`, paddingLeft: "0.9rem" }}>
+                  <blockquote style={{ margin: 0, color: TEXT, fontSize: "0.92rem", lineHeight: 1.6, fontStyle: "italic" }}>“{REF_QUOTES[r.key].text}”</blockquote>
+                  <figcaption style={{ color: SUB, fontSize: "0.78rem", marginTop: "0.35rem" }}>— {REF_QUOTES[r.key].by}, {r.name}</figcaption>
+                </figure>
+              )}
               <a href={r.invite} target="_blank" rel="noopener noreferrer"
                 style={{ marginTop: "auto", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "0.45rem", background: "rgba(88,101,242,.18)", border: "1px solid rgba(88,101,242,.4)", color: TEXT, borderRadius: 11, padding: "0.75rem", fontSize: "0.9rem", fontWeight: 700 }}>
                 <Di size={16} color="#8EA1FF" /> Sunucuya katıl
