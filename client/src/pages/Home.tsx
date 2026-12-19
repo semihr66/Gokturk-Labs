@@ -11,7 +11,7 @@ import {
   ExternalLink, MessageCircle, Menu, X, Zap, Activity,
   Flame, Crown, Ban, Headphones, Lightbulb, Mail,
   Smartphone, Link2, Radio, Store, Briefcase,
-  UtensilsCrossed, Wrench, Palette, Send, MapPin, Search, Clock, BadgeCheck, Hash, Vote, Trophy,
+  UtensilsCrossed, Wrench, Palette, Send, MapPin, Search, Clock, BadgeCheck, Hash, Vote, Trophy, Images,
 } from "lucide-react";
 import { Link } from "wouter";
 
@@ -61,6 +61,7 @@ const MODS: Mod[] = [
   { tag: "ONBOARDING", name: "Karşılama & Uğurlama", icon: Bell, desc: "Canvas 2D avatar renderli dinamik afiş ve özelleştirilebilir hoş geldin mesajları.", feats: ["Canvas 2D Avatar","Otomatik Karşılama Rolü"] },
   { tag: "AUTOMATION", name: "Otomatik Rol Yönetimi", icon: Users, desc: "Yeni katılan üye ve botlara anlık yetki tanımlaması. Menülü veya butonlu rol.", feats: ["0.1s Gecikmesiz Atama","Seçimli Buton Menüleri"] },
   { tag: "SUPPORT", name: "Destek & Talep (Ticket)", icon: ClipboardList, desc: "Buton tabanlı özel destek kanalları ve şifreli HTML log transkript sistemi.", feats: ["Çoklu Departman Seçimi","Şifreli HTML Transkript"] },
+  { tag: "SUPPORT", name: "Web Ticket Kaydı", icon: Images, isNew: true, desc: "Kapanan her ticket, görselleriyle birlikte şifreli bir web sayfasına kaydedilir. Discord kanalı silinse de görseller bozulmaz; sunucuya özel panelde puan, yetkili ve süre istatistikleri görülür.", feats: ["Discord ile Giriş & Kişiye Özel Erişim","AES-256 Şifreli Kayıt"] },
   { tag: "RECRUITMENT", name: "Yetkili Başvuru & Mülakat", icon: UserCheck, desc: "Modal formla aday toplar; onayda özel sesli/yazılı mülakat odası otomatik açılır.", feats: ["Modal Başvuru Formu","Geçici Özel Mülakat Odası"] },
   { tag: "ANALYTICS", name: "Canlı Ses Sayaçları", icon: BarChart3, badge: "GELİŞMİŞ", desc: "10 kilitli ses kanalında canlı üye, bot, çevrimiçi ve ses sayaçları.", feats: ["10 Kilitli Ses Sayacı","Otomatik 10 Dk Senkron"] },
   { tag: "MANAGEMENT", name: "Şifreli Web Yönetim Paneli", icon: Lock, badge: "PRO", desc: "Tarayıcıdan bot ayarlarını, logları ve rolleri PBKDF2 256-bit güvenliğiyle yönet.", feats: ["PBKDF2 256-Bit","HIBP Şifre Sızıntı Kalkanı"] },
@@ -103,10 +104,11 @@ const FAQS: { q: string; a: string; v: View[] }[] = [
   { v: ["site"], q: "Teslimden sonra sitede değişiklik yapılabilir mi?", a: "Her site paketinde 2 tur düzeltme hakkı vardır. Teslimden sonraki değişiklik isteklerini e-postayla ya da Discord DM'den iletebilirsin; kapsamına göre birlikte değerlendirilir." },
   { v: ["home","bot","site"], q: "Ödemeyi nasıl yapabilirim?", a: "Ödeme yöntemi Discord DM ya da e-posta üzerinden geliştiriciyle birlikte netleştirilir. Genellikle havale/EFT veya dijital ödeme yöntemleri kabul edilir." },
   { v: ["bot"], q: "Başlangıç paketi için 30–35 üye şartı nasıl doğrulanıyor?", a: "Discord sunucunuzun üye sayısını birlikte kontrol ederiz. Üye sayısı 30'un altındaysa temel modülleri kurabilir, 30–35 üyeye ulaştığınızda ücretsiz pakete geçiş yapılır. Ayrıca sunucunuzda bir duyuru kanalı bulunması ve kurulum ile önemli güncellemelerin bu kanalda duyurulması zorunludur." },
+  { v: ["bot"], q: "Kapanan ticket'ları sonradan görebilir miyim?", a: "Evet. Her ticket kapanınca mesajları ve görselleriyle birlikte web kaydı oluşur; link log kanalına ve ticket sahibine DM olarak gider. Kaydı sadece ticket'ı açan, ticket'a eklenenler ve sunucunun yetkilileri Discord hesabıyla giriş yaparak açabilir. Link başkasına iletilse bile açılmaz. Kayıtlar şifreli saklanır, varsayılan saklama süresi 90 gündür." },
   { v: ["bot"], q: "Birden fazla sunucu için aynı botu kullanabilir miyim?", a: "Her sunucu ayrı bir izole bot servisi alır; ancak 2–3 sunucuda tolerans gösterilmektedir. Bununla birlikte, lisans sistemi nedeniyle yetki verebilmemiz için ek sunucuları beyan etmeniz ve guild ID iletmeniz gerekmektedir. Daha fazla sunucu için indirimli çoklu sunucu teklifleri konusunda Discord DM'den iletişime geçebilirsiniz." },
 ];
 
-const MARQUEE1 = ["Güvenlik & Moderasyon","Log Tutma","Butonlu Ticket","Yetkili Başvuru","Seviye & XP","Karşılama Sistemi","HD Müzik","Çekiliş Motoru","Gemini AI","Abone Doğrulama","Kelime Oyunu","Öneri Sistemi","Yetkili Raporu","Kick & Twitch Bildirim","Davet Takip","Ses Sayaçları"];
+const MARQUEE1 = ["Güvenlik & Moderasyon","Log Tutma","Butonlu Ticket","Web Ticket Kaydı","Yetkili Başvuru","Seviye & XP","Karşılama Sistemi","HD Müzik","Çekiliş Motoru","Gemini AI","Abone Doğrulama","Kelime Oyunu","Öneri Sistemi","Yetkili Raporu","Kick & Twitch Bildirim","Davet Takip","Ses Sayaçları"];
 const MARQUEE2 = ["DISCORD.JS v14","TYPESCRIPT","NODE.JS v20","PM2 CLUSTER","SQLITE","AES-256","PBKDF2","VDS 7/24","ŞİFRELİ BULUT YEDEK","GOOGLE GEMINI","CANVAS 2D","RSS ENGINE","WEBHOOK API"];
 
 const NAVS: Record<View, { label: string; href: string }[]> = {
