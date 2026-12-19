@@ -3,6 +3,7 @@ import { TextEffect } from "../components/core/text-effect";
 import { formatPrice, PACKAGE_CATEGORIES, PACKAGE_ICONS, usePackages, type PackageCategory, type SitePackage } from "../lib/packages";
 import Footer from "../components/Footer";
 import { motion, AnimatePresence, useInView } from "framer-motion";
+import DiscordDemo from "@/components/DiscordDemo";
 import {
   Shield, FileText, Server, UserCheck, Bell, Users,
   ClipboardList, BarChart3, Lock, Globe, Music, Youtube,
@@ -744,16 +745,18 @@ export default function Home({ view = "home" }: { view?: View }) {
 
           {/* Bot Mockup centered below */}
           <motion.div initial={{ opacity: 0, y: 32 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.35 }}
-            style={{ marginTop: "4rem", maxWidth: view === "home" ? 1000 : 680, margin: "4rem auto 0", position: "relative" }}>
+            style={{ marginTop: "4rem", maxWidth: view === "site" ? 680 : 1000, margin: "4rem auto 0", position: "relative" }}>
             <div style={{ position: "absolute", inset: "-20px", background: `radial-gradient(ellipse, ${P}25 0%, transparent 70%)`, pointerEvents: "none", borderRadius: 24 }} />
             {view === "home" ? (
               <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: "1rem", textAlign: "left" }}>
                 <div style={{ position: "relative", border: `1px solid ${P}30`, borderRadius: 20, overflow: "hidden", boxShadow: `0 0 80px ${P}20` }}><BotMockup /></div>
                 <div style={{ position: "relative", border: "1px solid rgba(249,115,22,0.3)", borderRadius: 20, overflow: "hidden" }}><RestaurantMockup /></div>
               </div>
+            ) : view === "bot" ? (
+              <DiscordDemo />
             ) : (
               <div style={{ position: "relative", border: `1px solid ${P}30`, borderRadius: 20, overflow: "hidden", boxShadow: `0 0 80px ${P}20`, textAlign: "left" }}>
-                {view === "site" ? <RestaurantMockup /> : <BotMockup />}
+                <RestaurantMockup />
               </div>
             )}
           </motion.div>
