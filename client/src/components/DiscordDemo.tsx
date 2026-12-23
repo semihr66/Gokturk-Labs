@@ -1,9 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { Hash, Volume2, Users, ClipboardList, Music, Images, UserCheck, Star, SkipForward, Pause, MousePointer2, Lock, Server } from "lucide-react";
+import { Hash, Volume2, Users, ClipboardList, Music, Images, UserCheck, Star, SkipForward, Pause, MousePointer2, Lock } from "lucide-react";
 
 /*
- * Ana sayfadaki canlı bot gösterisi: Discord'a benzeyen bir pencerede
+ * Bot sayfasındaki gösteri: Discord'a benzeyen bir pencerede
  * kayıt, ticket, müzik ve web ticket kaydı sahneleri sırayla oynar;
  * sahte bir imleç butona gidip tıklar, sonuç kartı belirir.
  * Tasarım sabit boyutta çizilir, kutuya sığacak kadar ölçeklenir.
@@ -71,13 +70,13 @@ function Btn({ children, color = "#4E5058", innerRef, pressed }: { children: Rea
 
 function Reply({ children }: { children: React.ReactNode }) {
   return (
-    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }} style={{ display: "flex", gap: 12, marginTop: 14 }}>
+    <div className="demo-in" style={{ display: "flex", gap: 12, marginTop: 14 }}>
       <BotAvatar />
       <div style={{ flex: 1, minWidth: 0 }}>
         <BotHeader />
         {children}
       </div>
-    </motion.div>
+    </div>
   );
 }
 
@@ -147,9 +146,9 @@ export default function DiscordDemo() {
   return (
     <div ref={outerRef} style={{ width: "100%" }} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
       {/* Sekmeler */}
-      <div role="tablist" aria-label="Bot gösterisi" style={{ display: "flex", gap: 6, justifyContent: "center", flexWrap: "wrap", marginBottom: 14 }}>
+      <div role="group" aria-label="Gösterilecek işlem" style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 14 }}>
         {SCENES.map((s, i) => (
-          <button key={s.id} role="tab" type="button" aria-selected={i === scene} onClick={() => setScene(i)}
+          <button key={s.id} type="button" aria-pressed={i === scene} onClick={() => setScene(i)}
             style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 14px", borderRadius: 99, fontSize: 13, fontWeight: 700, cursor: "pointer", color: i === scene ? "#fff" : SUB, background: i === scene ? `${P}40` : "rgba(255,255,255,0.04)", border: `1px solid ${i === scene ? `${P}90` : "rgba(255,255,255,0.1)"}`, transition: "all .2s" }}>
             <s.Icon size={14} /> {s.label}
           </button>
@@ -157,8 +156,8 @@ export default function DiscordDemo() {
       </div>
 
       {/* Ölçeklenen sahne */}
-      <div style={{ width: "100%", height: H * scale, position: "relative", borderRadius: 16, overflow: "hidden", border: `1px solid ${P}35`, boxShadow: `0 0 80px ${P}22` }}>
-        <div ref={stageRef} aria-hidden="true" style={{ width: W, height: H, transform: `scale(${scale})`, transformOrigin: "top left", position: "absolute", top: 0, left: 0, display: "flex", background: BG_CHAT, fontFamily: "'Geist', 'Inter', system-ui, sans-serif", textAlign: "left" }}>
+      <div style={{ width: "100%", height: H * scale, position: "relative", borderRadius: 16, overflow: "hidden", border: `1px solid ${P}35`, }}>
+        <div ref={stageRef} aria-hidden="true" style={{ width: W, height: H, transform: `scale(${scale})`, transformOrigin: "top left", position: "absolute", top: 0, left: 0, display: "flex", background: BG_CHAT, fontFamily: "system-ui, sans-serif", textAlign: "left" }}>
           {/* Kanal listesi */}
           {!narrow && (
             <div style={{ width: 200, background: BG_SIDE, borderRight: `1px solid ${LINE}`, padding: "14px 10px", display: "flex", flexDirection: "column", gap: 2 }}>
@@ -169,22 +168,17 @@ export default function DiscordDemo() {
                   <Hash size={15} /> {s.channel}
                 </div>
               ))}
-              <AnimatePresence>
                 {sc.id === "ticket" && done && (
-                  <motion.div initial={{ opacity: 0, x: -10, height: 0 }} animate={{ opacity: 1, x: 0, height: "auto" }} exit={{ opacity: 0 }}
+                  <div className="demo-in"
                     style={{ display: "flex", alignItems: "center", gap: 6, padding: "5px 8px", borderRadius: 5, fontSize: 13.5, color: TEXT, background: `${G}22`, border: `1px solid ${G}55` }}>
                     <Hash size={15} /> ticket-0042
-                  </motion.div>
+                  </div>
                 )}
-              </AnimatePresence>
               <div style={{ color: MUT, fontSize: 10, fontWeight: 800, letterSpacing: ".06em", padding: "12px 6px 4px" }}>SES KANALLARI</div>
               <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "5px 8px", fontSize: 13.5, color: sc.id === "muzik" ? TEXT : MUT }}><Volume2 size={15} /> Müzik Odası</div>
               {sc.id === "muzik" && (
                 <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "2px 8px 2px 30px", fontSize: 12, color: SUB }}><BotAvatar size={16} /> Göktürk Labs</div>
               )}
-              <div style={{ marginTop: "auto", display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: G, padding: "8px 6px 0", borderTop: `1px solid ${LINE}` }}>
-                <Server size={12} /> 7/24 Göktürk Labs VDS
-              </div>
             </div>
           )}
 
@@ -194,8 +188,7 @@ export default function DiscordDemo() {
               <Hash size={18} color={MUT} /> {sc.channel}
             </div>
             <div style={{ flex: 1, padding: "16px 18px", overflow: "hidden" }}>
-              <AnimatePresence mode="wait">
-                <motion.div key={sc.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.3 }}>
+                <div className="demo-in" key={sc.id}>
                   <div style={{ display: "flex", gap: 12 }}>
                     <BotAvatar />
                     <div style={{ flex: 1, minWidth: 0 }}>
@@ -204,7 +197,7 @@ export default function DiscordDemo() {
                         <Card>
                           <div style={{ color: TEXT, fontWeight: 800, fontSize: 15, marginBottom: 4 }}>Sunucuya hoş geldin!</div>
                           <div style={{ color: SUB, fontSize: 13, lineHeight: 1.5, marginBottom: 12 }}>Kanalları görmek için aşağıdaki butonla kaydını tamamla.</div>
-                          <Btn color="#248046" innerRef={targetRef} pressed={clicked && !done}><UserCheck size={14} /> Kayıt Ol</Btn>
+                          <Btn color="#248046" innerRef={targetRef} pressed={clicked && !done}><UserCheck size={14} /> Kuralları Okudum, Kayıt Ol</Btn>
                         </Card>
                       )}
                       {sc.id === "ticket" && (
@@ -224,17 +217,17 @@ export default function DiscordDemo() {
                           <Card accent={PL}>
                             <div style={{ color: MUT, fontSize: 11, fontWeight: 800, letterSpacing: ".06em", marginBottom: 6 }}>ŞİMDİ ÇALIYOR</div>
                             <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 12 }}>
-                              <motion.div key={s.t} initial={{ rotate: -20, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }}
+                              <div className="demo-in" key={s.t}
                                 style={{ width: 52, height: 52, borderRadius: 8, background: done ? `linear-gradient(135deg, #0EA5E9, ${P})` : `linear-gradient(135deg, ${A}, #DB2777)`, display: "grid", placeItems: "center" }}>
                                 <Music size={22} color="#fff" />
-                              </motion.div>
+                              </div>
                               <div style={{ minWidth: 0 }}>
                                 <div style={{ color: TEXT, fontWeight: 800, fontSize: 15 }}>{s.t}</div>
                                 <div style={{ color: SUB, fontSize: 12.5 }}>{s.a}</div>
                               </div>
                             </div>
                             <div style={{ height: 4, background: "rgba(255,255,255,0.1)", borderRadius: 4, overflow: "hidden", marginBottom: 5 }}>
-                              <motion.div key={s.t} initial={{ width: reduce ? "35%" : "4%" }} animate={{ width: reduce ? "35%" : "62%" }} transition={{ duration: 6, ease: "linear" }} style={{ height: "100%", background: PL }} />
+                              <div className="demo-bar" key={s.t} style={{ height: "100%", background: PL }} />
                             </div>
                             <div style={{ display: "flex", justifyContent: "space-between", color: MUT, fontSize: 11, marginBottom: 12 }}><span>0:{done ? "08" : "52"}</span><span>{s.d}</span></div>
                             <div style={{ display: "flex", gap: 8 }}>
@@ -264,8 +257,7 @@ export default function DiscordDemo() {
                   {done && sc.id === "muzik" && (
                     <Reply><Card accent={PL}><div style={{ color: TEXT, fontSize: 13.5 }}>⏭️ Sıradaki şarkıya geçildi.</div></Card></Reply>
                   )}
-                </motion.div>
-              </AnimatePresence>
+                </div>
             </div>
             <div style={{ margin: "0 16px 14px", background: "#2B2D31", borderRadius: 8, padding: "11px 14px", color: MUT, fontSize: 13.5 }}>#{sc.channel} kanalına mesaj gönder</div>
           </div>
@@ -274,19 +266,16 @@ export default function DiscordDemo() {
           {!narrow && (
             <div style={{ width: 190, background: BG_SIDE, borderLeft: `1px solid ${LINE}`, padding: "14px 12px", fontSize: 13 }}>
               <div style={{ color: MUT, fontSize: 10, fontWeight: 800, letterSpacing: ".06em", marginBottom: 8, display: "flex", alignItems: "center", gap: 5 }}><Users size={11} /> ÜYE</div>
-              {["ayse.k", "mert_42"].map(n => <Member key={n} name={n} color={G} />)}
-              <AnimatePresence>{sc.id === "kayit" && done && <motion.div key="yeni" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }}><Member name="yeni_uye" color={G} glow /></motion.div>}</AnimatePresence>
-              <div style={{ color: MUT, fontSize: 10, fontWeight: 800, letterSpacing: ".06em", margin: "14px 0 8px" }}>KAYITSIZ</div>
-              <AnimatePresence>{!(sc.id === "kayit" && done) && <motion.div key="eski" exit={{ opacity: 0, x: -12 }}><Member name="yeni_uye" color={MUT} /></motion.div>}</AnimatePresence>
+              {["ayse.k", "mert_42"].map(n => <Member key={n} name={n} color={G} />)}{sc.id === "kayit" && done && <div className="demo-in" key="yeni"><Member name="yeni_uye" color={G} glow /></div>}
+              <div style={{ color: MUT, fontSize: 10, fontWeight: 800, letterSpacing: ".06em", margin: "14px 0 8px" }}>KAYITSIZ</div>{!(sc.id === "kayit" && done) && <div className="demo-in" key="eski"><Member name="yeni_uye" color={MUT} /></div>}
               <div style={{ color: MUT, fontSize: 10, fontWeight: 800, letterSpacing: ".06em", margin: "14px 0 8px" }}>BOTLAR</div>
               <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "4px 0", color: PL, fontWeight: 600 }}><BotAvatar size={22} /> Göktürk Labs</div>
             </div>
           )}
 
           {/* Web kaydı penceresi */}
-          <AnimatePresence>
             {sc.id === "weblog" && done && (
-              <motion.div initial={{ opacity: 0, scale: 0.92, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96 }} transition={{ type: "spring", stiffness: 260, damping: 24 }}
+              <div className="demo-in"
                 style={{ position: "absolute", right: narrow ? 14 : 36, left: narrow ? 14 : "auto", bottom: 26, width: narrow ? "auto" : 400, background: "#0E0F13", border: `1px solid ${P}60`, borderRadius: 12, boxShadow: "0 24px 60px rgba(0,0,0,.6)", overflow: "hidden" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", background: "#17181D", borderBottom: `1px solid ${LINE}` }}>
                   <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#FF5F57" }} /><span style={{ width: 8, height: 8, borderRadius: "50%", background: "#FEBC2E" }} /><span style={{ width: 8, height: 8, borderRadius: "50%", background: "#28C840" }} />
@@ -303,9 +292,8 @@ export default function DiscordDemo() {
                     <LogLine name="yetkili" text="Onaylandı, rolün verildi." staff />
                   </div>
                 </div>
-              </motion.div>
+              </div>
             )}
-          </AnimatePresence>
 
           {/* Sahte imleç */}
           {!reduce && (
@@ -317,8 +305,7 @@ export default function DiscordDemo() {
         </div>
       </div>
       <p className="sr-only">Gösteri: Göktürk Labs botu Discord'da butonlu kayıt, ticket açma, müzik çalma ve kapanan ticket'ın web kaydını gösterir.</p>
-      <style>{`@keyframes demo-ping { from { transform: scale(.4); opacity: 1 } to { transform: scale(1.8); opacity: 0 } }`}</style>
-    </div>
+          </div>
   );
 }
 

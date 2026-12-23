@@ -1,20 +1,20 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
-import { ArrowDown, ArrowLeft, ArrowUp, Check, Eye, EyeOff, LogOut, Lock, Plus, Save, Star, Trash2 } from "lucide-react";
-import Footer from "../components/Footer";
-import { AdminApiError, adminApi, formatPrice, PACKAGE_CATEGORIES, PACKAGE_ICONS, type PackageCategory, type PackageIcon, type SitePackage } from "../lib/packages";
+import { ArrowDown, ArrowLeft, ArrowUp, Check, Crown, Eye, EyeOff, Flame, Gem, Gift, Globe, Layers, LayoutTemplate, Lock, LogOut, Plus, Rocket, Save, Server, Shield, Sparkles, Star, Trash2, Zap } from "lucide-react";
+import { AdminApiError, adminApi, formatPrice, PACKAGE_CATEGORIES, type PackageCategory, type PackageIcon, type SitePackage } from "../lib/packages";
 
+const PACKAGE_ICONS: Record<PackageIcon, typeof Star> = { gift: Gift, zap: Zap, flame: Flame, crown: Crown, star: Star, rocket: Rocket, shield: Shield, server: Server, sparkles: Sparkles, gem: Gem, globe: Globe, layout: LayoutTemplate, layers: Layers };
 const P = "#7C3AED";
 const BG = "#000000";
 const SUB = "#94A3B8";
 const MUT = "#64748B";
 const BORDER = "rgba(255,255,255,0.09)";
-const FONT = "'Space Grotesk','Plus Jakarta Sans','Inter',sans-serif";
+const FONT = "inherit";
 const TOKEN_KEY = "gtl-admin-token";
 
 const input: React.CSSProperties = {
   width: "100%", background: "rgba(255,255,255,0.04)", border: `1px solid ${BORDER}`, borderRadius: 10,
-  padding: "0.6rem 0.75rem", color: "#fff", fontSize: "0.86rem", fontFamily: FONT, outline: "none",
+  padding: "0.6rem 0.75rem", color: "#fff", fontSize: "0.86rem", fontFamily: FONT,
 };
 
 type Draft = SitePackage & { featuresText: string };
@@ -167,7 +167,6 @@ export default function Admin() {
           </>
         )}
       </main>
-      <Footer />
     </div>
   );
 }

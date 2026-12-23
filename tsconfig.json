@@ -1,8 +1,6 @@
 {
   "include": [
     "client/src/**/*",
-    "shared/**/*",
-    "server/**/*",
     "api/**/*"
   ],
   "exclude": [
@@ -35,9 +33,6 @@
     "paths": {
       "@/*": [
         "./client/src/*"
-      ],
-      "@shared/*": [
-        "./shared/*"
       ]
     }
   }

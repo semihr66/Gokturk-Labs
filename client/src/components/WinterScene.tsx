@@ -16,7 +16,7 @@ import { Snowflake } from "lucide-react";
 
 const KEY = "gl-kis", HINT_KEY = "gl-kis-ipucu";
 const STEP = 6; // kar yüksekliği örnekleme aralığı (px)
-const MAX_BALLS = 8, MAX_MEN = 5, NAV_H = 92;
+const MAX_BALLS = 8, MAX_MEN = 5, NAV_H = 70;
 
 type Flake = { x: number; y: number; r: number; v: number; p: number; a: number };
 type Ball = { x: number; y: number; vx: number; vy: number; r: number; rot: number; ground: boolean; dying: number };
@@ -135,7 +135,7 @@ function SnowCanvas({ onStep }: { onStep: (n: number) => void }) {
     const resample = (h: Float32Array, n: number) => new Float32Array(n).map((_, i) => h[Math.round((i / Math.max(1, n - 1)) * (h.length - 1))]!);
     const scan = () => {
       const next: Ledge[] = [], kept = new Set<Element>();
-      document.querySelectorAll("section div, section a, main div, main a, footer a").forEach(el => {
+      document.querySelectorAll("main div, main a, main article, main details, main table, main img, main button").forEach(el => {
         let c = seen.get(el);
         if (c && !c.ok) return;
         const r = el.getBoundingClientRect();

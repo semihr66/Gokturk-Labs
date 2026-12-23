@@ -1,91 +1,77 @@
-/* Göktürk Labs: bağımsız Vite yapılandırması; harici preview/runtime katmanı yoktur. */
-import tailwindcss from "@tailwindcss/vite";
-import react from "@vitejs/plugin-react";
-import path from "node:path";
 import fs from "node:fs";
-import { defineConfig, type Plugin } from "vite";
+import path from "node:path";
+import react from "@vitejs/plugin-react";
+import { createServer, defineConfig, type Plugin } from "vite";
+import { UPDATED, SITE_URL } from "./client/src/lib/site";
+import { ADMIN, jsonLd, NOT_FOUND, PAGES, type PageSeo } from "./client/src/lib/seo";
 
-const SITE = "https://www.gokturklabs.tech";
+const root = path.resolve(import.meta.dirname, "client");
+const outDir = path.resolve(import.meta.dirname, "dist/public");
+const alias = { "@": path.resolve(root, "src") };
 
-/*
- * Alt sayfalar için ayrı HTML: her biri kendi başlığı, açıklaması ve canonical adresiyle.
- * Yoksa Google hepsini ana sayfanın kopyası sayıp dizine eklemiyor.
- * vercel.json bu dosyaları ilgili adrese bağlar.
- */
-const STATIC_PAGES = [
-  {
-    path: "/discord-bot",
-    title: "Discord Bot Yaptırma ve 7/24 Bot Barındırma — Göktürk Labs",
-    description: "Sunucuna özel Discord botu: ticket, kayıt, moderasyon, öneri, çekiliş, müzik ve Minecraft köprüsü dahil 22 modül. Kendi VDS'imizde 7/24, lisans korumalı, her gece şifreli yedek. Aylık 50₺'den başlar.",
-  },
-  {
-    path: "/web-sitesi",
-    title: "Web Sitesi Yaptırma: Restoran, Dükkân ve Oyun Sunucusu Siteleri — Göktürk Labs",
-    description: "Restoran, kafe, dükkân, portfolyo ve Minecraft sunucuları için hızlı, mobil uyumlu web sitesi. 1 yıl barındırma ve SSL dahil, 2 tur düzeltme. 750₺'den başlar, e-postayla ücretsiz teklif al.",
-  },
-  {
-    path: "/hizmet-sartlari",
-    title: "Hizmet Şartları — Göktürk Labs",
-    description: "Göktürk Labs Discord bot ve yazılım hizmetlerinin kullanım şartları: hizmetler, kullanım kuralları, ödeme, iade ve sorumluluklar.",
-  },
-  {
-    path: "/gizlilik-politikasi",
-    title: "Gizlilik Politikası — Göktürk Labs",
-    description: "Göktürk Labs Gizlilik Politikası ve KVKK Aydınlatma Metni: işlenen veriler, amaçlar, aktarım, saklama süreleri ve haklarınız.",
-  },
-];
+const attr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
-function staticPageHtml(): Plugin {
-  const swap = (html: string, re: RegExp, value: string, name: string) => {
-    if (!re.test(html)) throw new Error(`staticPageHtml: ${name} etiketi bulunamadı`);
-    return html.replace(re, `$1${value}$2`);
+function pageHtml(base: string, page: PageSeo, body: string): string {
+  const swap = (html: string, re: RegExp, value: string) => {
+    if (!re.test(html)) throw new Error(`prerender: ${re} bulunamadı`);
+    return html.replace(re, (_, a: string, b: string) => a + value + b);
   };
+  const title = attr(page.title), description = attr(page.description), url = SITE_URL + page.path;
+  let html = swap(base, /(<title>)[^<]*(<\/title>)/, title);
+  html = swap(html, /(<meta name="description" content=")[^"]*(")/, description);
+  html = swap(html, /(<meta property="og:title" content=")[^"]*(")/, title);
+  html = swap(html, /(<meta property="og:description" content=")[^"]*(")/, description);
+  html = swap(html, /(<meta property="og:url" content=")[^"]*(")/, url);
+  html = swap(html, /(<link rel="canonical" href=")[^"]*(")/, url);
+  if (!page.index) html = swap(html, /(<meta name="robots" content=")[^"]*(")/, "noindex").replace(/\s*<link rel="canonical"[^>]*>/, "");
+  const ld = jsonLd(page.path);
+  if (ld) html = html.replace("</head>", `  <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>\n  </head>`);
+  return html.replace('<div id="root"></div>', body ? `<div id="root"${page.path ? ` data-path="${page.path}"` : ""}>${body}</div>` : '<div id="root"></div>');
+}
+
+/** Her sayfayı kendi başlığı ve hazır içeriğiyle ayrı HTML olarak yazar; vercel.json adresleri bu dosyalara bağlar. */
+function prerender(): Plugin {
   return {
-    name: "gokturk-static-page-html",
+    name: "gokturk-prerender",
     apply: "build",
-    writeBundle(options) {
-      const dir = options.dir!;
-      const base = fs.readFileSync(path.join(dir, "index.html"), "utf8");
-      for (const page of STATIC_PAGES) {
-        const url = SITE + page.path;
-        let html = base;
-        html = swap(html, /(<title>)[^<]*(<\/title>)/, page.title, "title");
-        html = swap(html, /(<link rel="canonical" href=")[^"]*(")/, url, "canonical");
-        html = swap(html, /(<meta name="description" content=")[^"]*(")/, page.description, "description");
-        html = swap(html, /(<meta property="og:url" content=")[^"]*(")/, url, "og:url");
-        html = swap(html, /(<meta property="og:title" content=")[^"]*(")/, page.title, "og:title");
-        html = swap(html, /(<meta property="og:description" content=")[^"]*(")/, page.description, "og:description");
-        html = swap(html, /(<meta name="twitter:title" content=")[^"]*(")/, page.title, "twitter:title");
-        html = swap(html, /(<meta name="twitter:description" content=")[^"]*(")/, page.description, "twitter:description");
-        fs.writeFileSync(path.join(dir, `${page.path.slice(1)}.html`), html);
+    async closeBundle() {
+      const base = fs.readFileSync(path.join(outDir, "index.html"), "utf8");
+      const server = await createServer({ configFile: false, root, resolve: { alias }, plugins: [react()], server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: "custom", logLevel: "error", optimizeDeps: { noDiscovery: true, include: [] } });
+      try {
+        const { render } = (await server.ssrLoadModule("/src/entry-server.tsx")) as { render: (p: string) => string };
+        for (const page of PAGES) fs.writeFileSync(path.join(outDir, page.file), pageHtml(base, page, render(page.path)));
+        fs.writeFileSync(path.join(outDir, NOT_FOUND.file), pageHtml(base, NOT_FOUND, render("/404")));
+        fs.writeFileSync(path.join(outDir, ADMIN.file), pageHtml(base, ADMIN, ""));
+        const urls = PAGES.map((p) => `  <url><loc>${SITE_URL}${p.path}</loc><lastmod>${UPDATED.iso}</lastmod></url>`).join("\n");
+        fs.writeFileSync(path.join(outDir, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
+      } finally {
+        await server.close();
       }
     },
   };
 }
 
+/** Yerel önizleme canlıdakiyle aynı güvenlik başlıklarını kullansın (https yükseltmesi hariç). */
+const vercel = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "vercel.json"), "utf8"));
+const headers = { ...vercel.routes[0].headers } as Record<string, string>;
+headers["Content-Security-Policy"] = headers["Content-Security-Policy"]!.replace("; upgrade-insecure-requests", "");
+
+/** Yerelde sadece okuma: paketler ve üye sayıları canlı siteden gelir. Yazma istekleri canlıya gitmez. */
+const proxy = Object.fromEntries(["/api/packages", "/api/references"].map((p) => [p, {
+  target: SITE_URL, changeOrigin: true,
+  bypass: (req: { method?: string }, res?: { statusCode: number; end: (s: string) => void }) => {
+    if (req.method === "GET" || !res) return undefined;
+    res.statusCode = 405; res.end('{"error":"Yerelde kaydetme kapalı"}');
+    return false as const;
+  },
+}]));
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), staticPageHtml()],
-  resolve: {
-    alias: {
-      "@": path.resolve(import.meta.dirname, "client", "src"),
-      "@shared": path.resolve(import.meta.dirname, "shared"),
-      "@assets": path.resolve(import.meta.dirname, "attached_assets"),
-    },
-  },
-  envDir: path.resolve(import.meta.dirname),
-  root: path.resolve(import.meta.dirname, "client"),
-  build: {
-    outDir: path.resolve(import.meta.dirname, "dist/public"),
-    emptyOutDir: true,
-  },
-  server: {
-    port: 1212,
-    strictPort: true,
-    host: true,
-    allowedHosts: ["localhost", "127.0.0.1"],
-    fs: {
-      strict: true,
-      deny: ["**/.*"],
-    },
-  },
+  plugins: [react(), prerender()],
+  root,
+  envDir: import.meta.dirname,
+  resolve: { alias },
+  build: { outDir, emptyOutDir: true },
+  server: { port: 1212, strictPort: true, proxy, fs: { strict: true, deny: ["**/.*"] } },
+  preview: { strictPort: true, headers, proxy },
 });
