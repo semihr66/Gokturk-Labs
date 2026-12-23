@@ -35,7 +35,7 @@ function PageEffects({ path }: { path: string }) {
 }
 
 export default function App() {
-  const [path] = useLocation();
+  const path = useLocation()[0].replace(/(.)\/+$/, "$1"); // "/discord-bot/" ile "/discord-bot" aynı sayfa
   const [client, setClient] = useState(false);
   useEffect(() => setClient(true), []);
   if (path === ADMIN.path) return <ErrorBoundary><PageEffects path={path} /><Suspense fallback={null}><Admin /></Suspense></ErrorBoundary>;

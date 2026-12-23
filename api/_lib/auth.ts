@@ -50,30 +50,35 @@ export function verifyRequest(req: Request): boolean {
   return safeEqual(m[2], sign(exp, pw.raw));
 }
 
-/* Kaba kuvvet freni (sunucu örneği başına). Site zaten Cloudflare doğrulamasının arkasında. */
+/* Kaba kuvvet freni (sunucu örneği başına). İki sayaç birlikte tutulur:
+   - ziyaretçi: cf-connecting-ip. Cloudflare'i atlayıp doğrudan Vercel'e bağlanan biri bunu istediği gibi yazabilir.
+   - bağlantı: x-real-ip. Vercel yazar, istemci değiştiremez; Cloudflare adresleri paylaşıldığı için sınırı daha yüksek. */
 const fails = new Map<string, { n: number; until: number }>();
 const WINDOW_MS = 15 * 60 * 1000;
 const MAX_FAILS = 5;
+const MAX_FAILS_CONNECTION = 20;
 
-export function clientIp(req: Request): string {
-  return req.headers.get("cf-connecting-ip") ?? req.headers.get("x-real-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "?";
+export function clientKeys(req: Request): string[] {
+  const connection = req.headers.get("x-real-ip") ?? "?";
+  return [`v:${req.headers.get("cf-connecting-ip") ?? connection}`, `b:${connection}`];
 }
 
-export function isLocked(ip: string): boolean {
-  const f = fails.get(ip);
-  if (!f) return false;
-  if (f.until < Date.now()) { fails.delete(ip); return false; }
-  return f.n >= MAX_FAILS;
+export function isLocked(keys: string[]): boolean {
+  const now = Date.now();
+  fails.forEach((f, k) => { if (f.until < now) fails.delete(k); });
+  return keys.some((k) => (fails.get(k)?.n ?? 0) >= (k.startsWith("b:") ? MAX_FAILS_CONNECTION : MAX_FAILS));
 }
 
-export function recordFail(ip: string): void {
-  const f = fails.get(ip);
-  if (!f || f.until < Date.now()) fails.set(ip, { n: 1, until: Date.now() + WINDOW_MS });
-  else f.n++;
+export function recordFail(keys: string[]): void {
+  for (const k of keys) {
+    const f = fails.get(k);
+    if (f) f.n++;
+    else fails.set(k, { n: 1, until: Date.now() + WINDOW_MS });
+  }
 }
 
-export function clearFails(ip: string): void {
-  fails.delete(ip);
+export function clearFails(keys: string[]): void {
+  for (const k of keys) fails.delete(k);
 }
 
 export function json(data: unknown, status = 200): Response {

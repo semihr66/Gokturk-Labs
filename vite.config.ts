@@ -25,8 +25,8 @@ function pageHtml(base: string, page: PageSeo, body: string): string {
   html = swap(html, /(<link rel="canonical" href=")[^"]*(")/, url);
   if (!page.index) html = swap(html, /(<meta name="robots" content=")[^"]*(")/, "noindex").replace(/\s*<link rel="canonical"[^>]*>/, "");
   const ld = jsonLd(page.path);
-  if (ld) html = html.replace("</head>", `  <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>\n  </head>`);
-  return html.replace('<div id="root"></div>', body ? `<div id="root"${page.path ? ` data-path="${page.path}"` : ""}>${body}</div>` : '<div id="root"></div>');
+  if (ld) html = html.replace("</head>", () => `  <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>\n  </head>`);
+  return html.replace('<div id="root"></div>', () => body ? `<div id="root"${page.path ? ` data-path="${page.path}"` : ""}>${body}</div>` : '<div id="root"></div>');
 }
 
 /** Her sayfayı kendi başlığı ve hazır içeriğiyle ayrı HTML olarak yazar; vercel.json adresleri bu dosyalara bağlar. */
