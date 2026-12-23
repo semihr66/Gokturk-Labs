@@ -7,6 +7,9 @@ import { Snowflake } from "lucide-react";
  *  - Kar yağar; ekranın altında ve kartların üst kenarında birikir.
  *  - Birikmiş kar basılı tutulup sürüklenince kar topu olur, karda yuvarlandıkça büyür.
  *  - Bir top başka bir topun üstüne bırakılınca kardan adama dönüşür.
+ *  - Yüksekten düşen ya da hızla çarpan toplar parçalanır, parçaların karı düştüğü yere eklenir.
+ * Sürprizler: atkı/şapka çeşitleri, nadir altın kardan adam, vurulunca geri kar topu atma,
+ * tıklayınca konuşma, üç kardan adamda dans, klavyede "kar" yazınca tipi, tıklanan çam ağaçları.
  * Link, buton ve form alanları her zaman önceliklidir. Sol alttaki düğme temayı kapatır.
  */
 
@@ -16,10 +19,19 @@ const MAX_BALLS = 8, MAX_MEN = 5, NAV_H = 92;
 
 type Flake = { x: number; y: number; r: number; v: number; p: number; a: number };
 type Ball = { x: number; y: number; vx: number; vy: number; r: number; rot: number; ground: boolean; dying: number };
-type Man = { x: number; y: number; vy: number; body: number; head: number; born: number; blink: number; tilt: number; ground: boolean; dying: number };
-type Puff = { x: number; y: number; vx: number; vy: number; r: number; life: number };
+type Man = { x: number; y: number; vy: number; body: number; head: number; born: number; blink: number; tilt: number; ground: boolean; dying: number; color: readonly [string, string]; hat: number; gold: boolean; hurt: number; toss: number; say: string; sayT: number };
+type Puff = { x: number; y: number; vx: number; vy: number; r: number; life: number; note?: string };
+type Chunk = { x: number; y: number; vx: number; vy: number; r: number; rot: number; color: string; rest: number };
+type Toss = { x: number; y: number; tx: number; ty: number; t: number };
+type Splat = { x: number; y: number; life: number; dots: [number, number, number][] };
 type Ledge = { el: Element; h: Float32Array; x: number; y: number; w: number; rad: number; on: boolean };
 type Grab = { kind: "ball"; o: Ball } | { kind: "man"; o: Man };
+
+/* Atkı renkleri: [koyu, açık]. Hepsi kullanılmadan aynı renk tekrar gelmez. */
+const SCARVES = [["#1D4ED8", "#3B82F6"], ["#CA8A04", "#FACC15"], ["#6D28D9", "#7C3AED"], ["#B91C1C", "#EF4444"], ["#15803D", "#22C55E"], ["#BE185D", "#EC4899"], ["#0E7490", "#22D3EE"]] as const;
+const GOLD = ["#B45309", "#F59E0B"] as const;
+const LIGHTS = ["#F87171", "#FACC15", "#4ADE80", "#60A5FA", "#F472B6"];
+const WORDS = ["Brrr!", "Hava tam bana göre", "Havucuma dokunma!", "Bana sıcak çay verme", "Kar topu savaşı?", "Klavyede \"kar\" yaz", "Bir arkadaş yapsana"];
 
 const inSeason = () => { const m = new Date().getMonth(); return m === 11 || m <= 1; };
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -68,21 +80,28 @@ function SnowCanvas({ onStep }: { onStep: (n: number) => void }) {
     const root = document.documentElement;
     let W = 0, H = 0, raf = 0, last = performance.now(), scanAt = 0, suppressClick = false;
     let ground = new Float32Array(0);
-    const flakes: Flake[] = [], balls: Ball[] = [], men: Man[] = [], puffs: Puff[] = [];
+    const flakes: Flake[] = [], balls: Ball[] = [], men: Man[] = [], puffs: Puff[] = [], chunks: Chunk[] = [], tosses: Toss[] = [], splats: Splat[] = [];
     let ledges: Ledge[] = [];
-    const mouse = { x: 0, y: 0 };
+    const mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    let bag: (readonly [string, string])[] = [], hatNo = Math.floor(Math.random() * 4), wordNo = Math.floor(Math.random() * WORDS.length);
+    let storm = 0, stormT = 0, party = 0, typed = "", treeShake = 0, treeMode = 0, baseFlakes = 60, slow = 0, light = false;
+    const born = performance.now();
+    const opts = { gold: 0.1 };
     let grab: Grab | null = null;
     let from = { x: 0, y: 0 }, tapEl: Element | null = null;
 
     const newFlake = (top: boolean): Flake => {
       const r = 1 + Math.random() * 2.4;
-      return { x: Math.random() * W, y: top ? -10 : Math.random() * H, r, v: 24 + r * 17, p: Math.random() * 6.3, a: 0.35 + Math.random() * 0.5 };
+      let x = Math.random() * W;
+      // Taneler biraz daha çok, karı az kalan yerlere yağar; temizlenen yer önce dolar.
+      if (top && ground.length) { const x2 = Math.random() * W; if (ground[Math.floor(x2 / STEP)]! < ground[Math.floor(x / STEP)]!) x = x2; }
+      return { x, y: top ? -10 : Math.random() * H, r, v: 24 + r * 17, p: Math.random() * 6.3, a: 0.35 + Math.random() * 0.5 };
     };
 
     const resize = () => {
       const oldW = W;
       W = cv.clientWidth; H = cv.clientHeight;
-      const d = Math.min(2, window.devicePixelRatio || 1);
+      const d = Math.min(light ? 1 : 2, window.devicePixelRatio || 1);
       cv.width = W * d; cv.height = H * d;
       ctx.setTransform(d, 0, 0, d, 0, 0);
       if (oldW !== W) {
@@ -91,9 +110,9 @@ function SnowCanvas({ onStep }: { onStep: (n: number) => void }) {
         // Baştan biraz kar olsun ki hemen oynanabilsin.
         for (let i = 0; i < ground.length; i++) ground[i] = prev[i] ?? 22 + Math.sin(i * 0.13) * 5 + Math.sin(i * 0.047 + 1) * 6;
       }
-      const n = Math.round(clamp(W / 13, 36, 120));
+      const n = Math.round(clamp(W / 13, 36, 120) * (light ? 0.55 : 1));
+      baseFlakes = n;
       while (flakes.length < n) flakes.push(newFlake(false));
-      flakes.length = n;
       for (const o of [...balls, ...men]) o.x = clamp(o.x, 20, W - 20);
     };
 
@@ -148,15 +167,54 @@ function SnowCanvas({ onStep }: { onStep: (n: number) => void }) {
     };
     const headY = (m: Man) => m.y - m.body - m.head * 0.72;
 
+    /* Düşen karı yere tepecik olarak ekler (alan: px²). */
+    const addSnow = (x: number, area: number) => {
+      const c = Math.round(x / STEP), peak = area / (STEP * 5);
+      for (let j = -5; j <= 5; j++) if (ground[c + j] !== undefined) ground[c + j] = Math.max(ground[c + j]!, Math.min(44, ground[c + j]! + peak * (1 - Math.abs(j) / 6)));
+    };
+    const shatter = (x: number, y: number, r: number, vx: number, vy: number) => {
+      const n = Math.round(clamp(r / 2.6, 5, 16));
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * 6.283, v = 60 + Math.random() * 220;
+        chunks.push({ x: x + Math.cos(a) * r * 0.5, y: y + Math.sin(a) * r * 0.5, vx: Math.cos(a) * v + vx * 0.25, vy: Math.sin(a) * v - 120 - Math.min(160, Math.abs(vy) * 0.15), r: r * (0.16 + Math.random() * 0.2), rot: a, color: "", rest: 0 });
+      }
+      puff(x, y, Math.round(clamp(r * 0.8, 10, 34)), 1.6);
+    };
+    const breakBall = (b: Ball) => { const i = balls.indexOf(b); if (i >= 0) balls.splice(i, 1); shatter(b.x, b.y, b.r, b.vx, b.vy); };
+    const breakMan = (m: Man) => {
+      men.splice(men.indexOf(m), 1);
+      shatter(m.x, m.y, m.body, 0, m.vy); shatter(m.x, headY(m), m.head, 0, m.vy);
+      // Atkı, bere ve havuç ortada kalır, sonra kaybolur.
+      for (const [color, k] of [[m.color[1], 0.34], [m.color[0], 0.26], ["#FB923C", 0.16]] as const)
+        chunks.push({ x: m.x, y: headY(m), vx: (Math.random() - 0.5) * 320, vy: -260 - Math.random() * 160, r: m.head * k, rot: Math.random() * 6, color, rest: 0 });
+    };
+    const speak = (m: Man, text: string, t = 2.2) => { m.say = text; m.sayT = t; };
+    const hitMan = (m: Man, dir: number) => {
+      m.hurt = 0.8; m.tilt = 0.4 * dir;
+      if (m.toss <= 0) { m.toss = 1.1; speak(m, "Hey!", 1); }
+    };
+
     const makeMan = (low: Ball, top: Ball) => {
       balls.splice(balls.indexOf(low), 1);
       balls.splice(balls.indexOf(top), 1);
       const body = Math.max(low.r, top.r, 24), head = clamp(Math.min(low.r, top.r), body * 0.62, body * 0.82);
-      men.push({ x: low.x, y: low.y + low.r - body, vy: -120, body, head, born: performance.now(), blink: 2, tilt: 0, ground: false, dying: 0 });
-      if (men.filter(m => !m.dying).length > MAX_MEN) men.find(m => !m.dying)!.dying = 0.01;
+      if (!bag.length) bag = [...SCARVES].sort(() => Math.random() - 0.5);
+      const gold = Math.random() < opts.gold;
+      const m: Man = { x: low.x, y: low.y + low.r - body, vy: -120, body, head, born: performance.now(), blink: 2, tilt: 0, ground: false, dying: 0, color: gold ? GOLD : bag.pop()!, hat: hatNo++ % 4, gold, hurt: 0, toss: 0, say: "", sayT: 0 };
+      men.push(m);
+      const alive = men.filter(q => !q.dying), mo = new Date();
+      if (alive.length > MAX_MEN) alive[0]!.dying = 0.01;
+      if (alive.length >= 3) party = 9;
+      if (gold) speak(m, "Altın kardan adam! Çok şanslısın", 4);
+      else if (alive.length === 3) speak(m, "Parti başlasın!", 3);
+      else if ((mo.getMonth() === 11 && mo.getDate() === 31) || (mo.getMonth() === 0 && mo.getDate() < 3)) speak(m, "Mutlu yıllar!", 3);
+      else speak(m, "Merhaba!");
       puff(low.x, low.y - low.r, 26, 1.4);
       stepRef.current(2);
     };
+
+    /* Sağ alttaki çam ağaçları: [merkez x, boy] */
+    const trees = (): [number, number][] => (W < 700 ? [[W - 34, 62]] : [[W - 58, 112], [W - 122, 78]]);
 
     /* ── Tutma ── */
     const hitObject = (x: number, y: number, pad: number): Grab | null => {
@@ -175,10 +233,12 @@ function SnowCanvas({ onStep }: { onStep: (n: number) => void }) {
       ledges.some(l => l.on && x > l.x + 6 && x < l.x + l.w - 6 && y > l.y - ledgeH(l, x) - 7 && y < l.y + 7);
 
     const start = (x: number, y: number, target: EventTarget | null, pad: number) => {
-      mouse.x = x; mouse.y = y;
+      mouse.x = x; mouse.y = y; from = { x, y };
       const o = hitObject(x, y, pad);
       if (o) { grab = o; return true; }
       if (target instanceof Element && target.closest(INTERACTIVE)) return false;
+      const tree = trees().find(([tx, th]) => { const up = groundTop(tx) + 6 - y; return up > 14 && up < th && Math.abs(x - tx) < (1 - up / th) * th * 0.36 + 5; });
+      if (tree) { treeShake = 1; treeMode++; for (let i = 0; i < 5; i++) puff(tree[0] + (Math.random() - 0.5) * 40, groundTop(tree[0]) - tree[1] * Math.random() * 0.8, 4, 0.5); return false; }
       if (!hitSnow(x, y)) return false;
       const alive = balls.filter(b => !b.dying);
       if (alive.length >= MAX_BALLS) alive[0]!.dying = 0.01;
@@ -196,13 +256,18 @@ function SnowCanvas({ onStep }: { onStep: (n: number) => void }) {
       if (g.kind === "ball") {
         g.o.vx = clamp(g.o.vx, -700, 700); g.o.vy = clamp(g.o.vy, -700, 500);
         if (g.o.r >= 14) stepRef.current(1);
-      } else g.o.vy = 0;
+      } else {
+        const m = g.o;
+        m.vy = 0;
+        // Sürüklemeden tıklanınca zıplar ve konuşur.
+        if (Math.hypot(mouse.x - from.x, mouse.y - from.y) < 6) { m.vy = -430; speak(m, WORDS[wordNo++ % WORDS.length]!); }
+      }
     };
 
     const onDown = (e: PointerEvent) => {
       suppressClick = false;
       if (e.pointerType === "touch" || e.button !== 0) return;
-      if (start(e.clientX, e.clientY, e.target, 2)) { from = { x: e.clientX, y: e.clientY }; e.preventDefault(); e.stopPropagation(); root.classList.add("kar-tutuyor"); }
+      if (start(e.clientX, e.clientY, e.target, 2)) { e.preventDefault(); e.stopPropagation(); root.classList.add("kar-tutuyor"); }
     };
     const onMouseDown = (e: MouseEvent) => { if (grab) e.preventDefault(); }; // metin seçimini önler
     const onMove = (e: PointerEvent) => {
@@ -217,6 +282,12 @@ function SnowCanvas({ onStep }: { onStep: (n: number) => void }) {
     };
     const onClick = (e: MouseEvent) => { if (suppressClick) { suppressClick = false; e.preventDefault(); e.stopPropagation(); } };
 
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.length !== 1 || (e.target instanceof Element && e.target.closest("input,textarea,select,[contenteditable=true]"))) return;
+      typed = (typed + e.key.toLocaleLowerCase("tr-TR")).slice(-3);
+      if (typed === "kar") { stormT = 10; typed = ""; men.forEach(m => speak(m, "Tipi geliyor!", 3)); }
+    };
+
     /* Dokunmada: top/kardan adam hemen tutulur; karda yatay hareket top yapar, dikey hareket sayfayı kaydırır. */
     let touch: { x: number; y: number; t: EventTarget | null } | null = null;
     const onTouchStart = (e: TouchEvent) => {
@@ -225,7 +296,6 @@ function SnowCanvas({ onStep }: { onStep: (n: number) => void }) {
       if (e.touches.length > 1) { release(); return; }
       if (hitObject(t.clientX, t.clientY, 8)) {
         start(t.clientX, t.clientY, e.target, 8); e.preventDefault();
-        from = { x: t.clientX, y: t.clientY };
         tapEl = e.target instanceof Element ? e.target.closest(INTERACTIVE) : null;
       }
       else if (hitSnow(t.clientX, t.clientY)) touch = { x: t.clientX, y: t.clientY, t: e.target };
@@ -264,18 +334,23 @@ function SnowCanvas({ onStep }: { onStep: (n: number) => void }) {
     };
 
     const step = (dt: number, now: number) => {
-      const wind = Math.sin(now / 5200) * 16;
+      stormT = Math.max(0, stormT - dt); party = Math.max(0, party - dt); treeShake *= Math.exp(-dt * 3);
+      storm += ((stormT > 0 ? 1 : 0) - storm) * Math.min(1, dt * 1.5);
+      const want = Math.round(baseFlakes * (1 + storm * 1.6));
+      while (flakes.length < want) flakes.push(newFlake(true));
+      if (flakes.length > want) flakes.length = want;
+      const wind = Math.sin(now / 5200) * 16 + storm * 260;
       for (const l of ledges) {
         const r = l.el.getBoundingClientRect();
         l.x = r.left; l.y = r.top; l.w = r.width;
         l.on = l.el.isConnected && r.width > 0 && r.top > NAV_H && r.top < H - 20;
         if (!l.on) continue;
-        for (let i = 0; i < l.h.length; i++) if (l.h[i]! < 9) l.h[i]! += dt * 0.12;
-        smooth(l.h, 0.02);
+        for (let i = 0; i < l.h.length; i++) if (l.h[i]! < 9) l.h[i]! += dt * (0.9 + storm * 2);
+        smooth(l.h, Math.min(0.5, dt * 1.2));
       }
       for (let i = 0; i < flakes.length; i++) {
         const f = flakes[i]!;
-        f.y += f.v * dt; f.x += (wind + Math.sin(now / 900 + f.p) * 12) * dt;
+        f.y += f.v * dt * (1 + storm * 1.8); f.x += (wind + Math.sin(now / 900 + f.p) * 12) * dt;
         if (f.x < -10) f.x = W + 8; else if (f.x > W + 10) f.x = -8;
         const l = ledges.find(q => q.on && f.x > q.x + 4 && f.x < q.x + q.w - 4 && f.y > q.y - 3 && f.y < q.y + 5);
         // Kart kenarına denk gelen tanelerin bir kısmı orada kalır, kalanı arkadan geçer gibi devam eder.
@@ -290,8 +365,8 @@ function SnowCanvas({ onStep }: { onStep: (n: number) => void }) {
         }
       }
       // Kazılan yerler zamanla yeniden dolar.
-      for (let i = 0; i < ground.length; i++) if (ground[i]! < 20) ground[i]! += dt * 0.7;
-      smooth(ground, 0.03);
+      for (let i = 0; i < ground.length; i++) if (ground[i]! < 26) ground[i]! += dt * (1.5 + storm * 4);
+      smooth(ground, Math.min(0.5, dt * 1.8));
 
       if (grab) {
         const o = grab.o, px = o.x, py = o.y, size = grab.kind === "ball" ? grab.o.r : grab.o.body;
@@ -309,14 +384,25 @@ function SnowCanvas({ onStep }: { onStep: (n: number) => void }) {
         if (b.dying) { b.dying += dt; continue; }
         if (grab?.o === b) continue;
         b.vy += 1500 * dt; b.y += b.vy * dt;
+        const speed = Math.hypot(b.vx, b.vy);
+        const hit = speed > 180 && men.find(m => !m.dying && grab?.o !== m && (Math.hypot(b.x - m.x, b.y - m.y) < b.r + m.body - 4 || Math.hypot(b.x - m.x, b.y - headY(m)) < b.r + m.head - 4));
+        if (hit) { hitMan(hit, Math.sign(b.vx) || (b.x < hit.x ? 1 : -1)); breakBall(b); continue; }
         const dx = b.vx * dt;
         b.x += dx;
-        if (b.x < b.r || b.x > W - b.r) { b.x = clamp(b.x, b.r, W - b.r); b.vx *= -0.4; }
+        if (b.x < b.r || b.x > W - b.r) {
+          if (Math.abs(b.vx) > 420) { b.x = clamp(b.x, b.r, W - b.r); breakBall(b); continue; }
+          b.x = clamp(b.x, b.r, W - b.r); b.vx *= -0.4;
+        }
         // Yerdeki bir topun üstüne indi mi? Kardan adam!
         const low = balls.find(o => o !== b && !o.dying && grab?.o !== o && o.ground && b.y < o.y - o.r * 0.35 && Math.abs(b.x - o.x) < (o.r + b.r) * 0.6 && Math.hypot(b.x - o.x, b.y - o.y) < o.r + b.r);
-        if (low && b.vy > 0) { makeMan(low, b); break; }
+        if (low && b.vy > 0) {
+          // Nazikçe bırakılırsa kardan adam, hızlı çarparsa kırılır.
+          if (b.vy < 900 && Math.abs(b.vx) < 450) makeMan(low, b); else breakBall(b);
+          break;
+        }
         const floor = groundTop(b.x) - b.r + 3;
         if (b.y >= floor) {
+          if (b.vy > 620) { b.y = floor; breakBall(b); continue; }
           if (b.vy > 260) puff(b.x, floor + b.r, 7, 0.8);
           b.y = floor; b.vy = b.vy > 320 ? -b.vy * 0.18 : 0; b.ground = b.vy === 0;
           b.rot += dx / b.r; b.vx *= Math.exp(-dt * 4);
@@ -328,31 +414,61 @@ function SnowCanvas({ onStep }: { onStep: (n: number) => void }) {
         const p = solid[i]!, q = solid[j]!, d = q.o.x - p.o.x, gap = p.r + q.r - Math.abs(d);
         if (gap > 0) { const s = (d < 0 ? -1 : 1) * Math.min(gap, 200 * dt) / 2; p.o.x = clamp(p.o.x - s, p.r, W - p.r); q.o.x = clamp(q.o.x + s, q.r, W - q.r); }
       }
-      for (const m of men) {
+      for (const m of [...men]) {
         if (m.dying) { m.dying += dt; continue; }
+        m.hurt = Math.max(0, m.hurt - dt); m.sayT = Math.max(0, m.sayT - dt);
+        if (m.toss > 0 && (m.toss -= dt) <= 0) tosses.push({ x: m.x, y: headY(m), tx: mouse.x, ty: mouse.y, t: 0 });
+        if (m.gold && Math.random() < dt * 7) puffs.push({ x: m.x + (Math.random() - 0.5) * m.body * 2.4, y: m.y - Math.random() * m.body * 2.4, vx: 0, vy: -70, r: 7, life: 1, note: "✦" });
+        if (party > 0 && m.ground && grab?.o !== m) {
+          m.vy = -210; m.tilt = Math.sin(now / 150) * 0.22;
+          if (Math.random() < 0.5) puffs.push({ x: m.x + (Math.random() - 0.5) * m.body * 2, y: headY(m) - m.head, vx: (Math.random() - 0.5) * 60, vy: -190, r: 9, life: 1.4, note: Math.random() < 0.5 ? "♪" : "♫" });
+        }
         m.blink -= dt; if (m.blink < -0.14) m.blink = 2 + Math.random() * 3;
         if (grab?.o === m) continue;
         m.tilt *= Math.exp(-dt * 7);
         m.vy += 1500 * dt; m.y += m.vy * dt;
         const floor = groundTop(m.x) - m.body + 5;
-        if (m.y >= floor) { if (m.vy > 320) puff(m.x, floor + m.body, 10); m.y = floor; m.vy = 0; m.ground = true; } else m.ground = false;
+        if (m.y >= floor) {
+          if (m.vy > 900) { m.y = floor; breakMan(m); continue; }
+          if (m.vy > 320) puff(m.x, floor + m.body, 10); m.y = floor; m.vy = 0; m.ground = true;
+        } else m.ground = false;
       }
-      for (const p of puffs) { p.vy += 320 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt * 1.7; }
-      for (const [a, dead] of [[puffs, (p: Puff) => p.life <= 0], [balls, (b: Ball) => b.dying > 0.8], [men, (m: Man) => m.dying > 0.8]] as [any[], (o: any) => boolean][])
+      for (const c of chunks) {
+        if (c.rest) { c.rest += dt; continue; }
+        c.vy += 1500 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.rot += dt * 7;
+        if (c.x < 0 || c.x > W) { c.x = clamp(c.x, 0, W); c.vx *= -0.4; }
+        const top = groundTop(c.x);
+        if (c.y + c.r * 0.6 < top) continue;
+        c.y = top - c.r * 0.6; c.rest = 0.001;
+        if (!c.color) { addSnow(c.x, 3.14 * c.r * c.r); puff(c.x, c.y, 2, 0.6); c.rest = 9; }
+      }
+      for (const t of tosses) {
+        t.t += dt / 0.55;
+        if (t.t >= 1) {
+          const dots: [number, number, number][] = [[0, 0, 24]];
+          for (let i = 0; i < 15; i++) { const a = Math.random() * 6.283, d = 16 + Math.random() * 30; dots.push([Math.cos(a) * d, Math.sin(a) * d, 3 + Math.random() * 9]); }
+          splats.push({ x: t.tx, y: t.ty, life: 1.8, dots });
+          puff(t.tx, t.ty, 16, 1.5);
+        }
+      }
+      for (const q of splats) { q.life -= dt; q.y += dt * 12; }
+      for (const p of puffs) { if (p.note) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; continue; }
+        p.vy += 320 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt * 1.7; }
+      for (const [a, dead] of [[puffs, (p: Puff) => p.life <= 0], [chunks, (c: Chunk) => c.rest > 3], [tosses, (t: Toss) => t.t >= 1], [splats, (q: Splat) => q.life <= 0], [balls, (b: Ball) => b.dying > 0.8], [men, (m: Man) => m.dying > 0.8]] as [any[], (o: any) => boolean][])
         for (let i = a.length - 1; i >= 0; i--) if (dead(a[i])) a.splice(i, 1);
     };
 
     /* ── Çizim ── */
     const circle = (x: number, y: number, r: number) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); };
-    const snowball = (x: number, y: number, r: number, rot: number) => {
+    const snowball = (x: number, y: number, r: number, rot: number, gold = false) => {
       const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
-      g.addColorStop(0, "#FFFFFF"); g.addColorStop(0.6, "#EDF1FF"); g.addColorStop(1, "#B4C0EA");
+      g.addColorStop(0, "#FFFFFF"); g.addColorStop(0.6, gold ? "#FDE68A" : "#EDF1FF"); g.addColorStop(1, gold ? "#E0A021" : "#B4C0EA");
       ctx.fillStyle = g; circle(x, y, r); ctx.fill();
-      ctx.fillStyle = "rgba(150,166,218,.32)";
+      ctx.fillStyle = gold ? "rgba(202,138,4,.28)" : "rgba(150,166,218,.32)";
       for (const [a, d, s] of [[0.3, 0.55, 0.13], [2.1, 0.62, 0.1], [3.7, 0.45, 0.15], [5.2, 0.66, 0.09]] as const) { circle(x + Math.cos(a + rot) * r * d, y + Math.sin(a + rot) * r * d, r * s); ctx.fill(); }
     };
     const drawMan = (m: Man, now: number) => {
-      const { body: B, head: R } = m, held = grab?.o === m, age = (now - m.born) / 1000;
+      const { body: B, head: R } = m, held = grab?.o === m || (!m.ground && m.vy > 300), age = (now - m.born) / 1000;
       const pop = age < 0.5 ? 1 + Math.sin(age * 14) * 0.16 * (1 - age * 2) : 1, hy = -B - R * 0.72;
       ctx.save();
       ctx.translate(m.x, m.y + B); ctx.rotate(m.tilt + Math.sin(now / 900 + m.born) * 0.02); ctx.scale(2 - pop, pop); ctx.translate(0, -B);
@@ -364,23 +480,42 @@ function SnowCanvas({ onStep }: { onStep: (n: number) => void }) {
         ctx.save(); ctx.translate(s * B * 0.82, -B * 0.25); ctx.rotate(s * (-0.55 - wave)); ctx.beginPath();
         ctx.moveTo(0, 0); ctx.lineTo(s * B * 0.75, 0); ctx.moveTo(s * B * 0.52, 0); ctx.lineTo(s * B * 0.7, -B * 0.2); ctx.stroke(); ctx.restore();
       }
-      snowball(0, 0, B, 0.4);
+      snowball(0, 0, B, 0.4, m.gold);
       ctx.fillStyle = "#2A2640";
       for (const y of [-0.12, 0.24]) { circle(0, y * B, B * 0.075); ctx.fill(); }
-      snowball(0, hy, R, 2);
+      snowball(0, hy, R, 2, m.gold);
       // Atkı
-      ctx.fillStyle = "#6D28D9"; ctx.beginPath(); ctx.roundRect(R * 0.22, hy + R * 0.72, R * 0.36, R * 0.95, R * 0.12); ctx.fill();
-      ctx.fillStyle = "#7C3AED"; ctx.beginPath(); ctx.roundRect(-R * 0.82, hy + R * 0.62, R * 1.64, R * 0.36, R * 0.18); ctx.fill();
-      // Bere
-      ctx.beginPath(); ctx.arc(0, hy - R * 0.42, R * 0.8, Math.PI, 0); ctx.fill();
-      ctx.fillStyle = "#EDE9FE"; ctx.beginPath(); ctx.roundRect(-R * 0.92, hy - R * 0.58, R * 1.84, R * 0.28, R * 0.14); ctx.fill();
-      circle(0, hy - R * 1.24, R * 0.22); ctx.fill();
+      ctx.fillStyle = m.color[0]; ctx.beginPath(); ctx.roundRect(R * 0.22, hy + R * 0.72, R * 0.36, R * 0.95, R * 0.12); ctx.fill();
+      ctx.fillStyle = m.color[1]; ctx.beginPath(); ctx.roundRect(-R * 0.82, hy + R * 0.62, R * 1.64, R * 0.36, R * 0.18); ctx.fill();
+      // Başlık: altın olanda taç, diğerlerinde bere / silindir şapka / yılbaşı şapkası / kulaklık
+      if (m.gold) {
+        ctx.fillStyle = "#FBBF24"; ctx.beginPath(); ctx.moveTo(-R * 0.62, hy - R * 0.62);
+        for (const [x, y] of [[-0.7, -1.3], [-0.32, -0.95], [0, -1.45], [0.32, -0.95], [0.7, -1.3], [0.62, -0.62]] as const) ctx.lineTo(x * R, hy + y * R);
+        ctx.closePath(); ctx.fill(); ctx.fillStyle = "#DC2626"; circle(0, hy - R * 0.82, R * 0.1); ctx.fill();
+      } else if (m.hat === 0) {
+        ctx.beginPath(); ctx.arc(0, hy - R * 0.42, R * 0.8, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = "#EDE9FE"; ctx.beginPath(); ctx.roundRect(-R * 0.92, hy - R * 0.58, R * 1.84, R * 0.28, R * 0.14); ctx.fill();
+        circle(0, hy - R * 1.24, R * 0.22); ctx.fill();
+      } else if (m.hat === 1) {
+        ctx.fillStyle = "#4A4468"; ctx.beginPath(); ctx.roundRect(-R * 0.58, hy - R * 1.55, R * 1.16, R * 1.05, R * 0.1); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(-R * 0.98, hy - R * 0.66, R * 1.96, R * 0.2, R * 0.1); ctx.fill();
+        ctx.fillStyle = m.color[1]; ctx.fillRect(-R * 0.58, hy - R * 0.9, R * 1.16, R * 0.24);
+      } else if (m.hat === 2) {
+        ctx.fillStyle = "#DC2626"; ctx.beginPath(); ctx.moveTo(-R * 0.82, hy - R * 0.48); ctx.quadraticCurveTo(-R * 0.3, hy - R * 1.7, R * 0.95, hy - R * 1.2); ctx.quadraticCurveTo(R * 0.6, hy - R * 1.05, R * 0.82, hy - R * 0.48); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.roundRect(-R * 0.94, hy - R * 0.62, R * 1.88, R * 0.28, R * 0.14); ctx.fill(); circle(R * 0.98, hy - R * 1.16, R * 0.2); ctx.fill();
+      } else {
+        ctx.strokeStyle = m.color[0]; ctx.lineWidth = R * 0.14; ctx.beginPath(); ctx.arc(0, hy, R * 1.04, Math.PI * 1.02, -0.06); ctx.stroke();
+        for (const q of [-1, 1]) { ctx.beginPath(); ctx.ellipse(q * R * 1.02, hy + R * 0.05, R * 0.2, R * 0.34, 0, 0, 6.2832); ctx.fill(); }
+      }
       // Gözler: imleci takip eder, kırpar
       const a = Math.atan2(mouse.y - (m.y + hy), mouse.x - m.x), look = R * 0.05, open = m.blink < 0 ? 0.12 : 1;
       for (const s of [-1, 1]) {
         const ex = s * R * 0.36 + Math.cos(a) * look, ey = hy + R * 0.02 + Math.sin(a) * look;
-        ctx.fillStyle = "#1B1830"; ctx.beginPath(); ctx.ellipse(ex, ey, R * 0.15, R * 0.19 * open, 0, 0, 6.2832); ctx.fill();
-        if (open === 1) { ctx.fillStyle = "#fff"; circle(ex + R * 0.05, ey - R * 0.07, R * 0.06); ctx.fill(); }
+        if (m.hurt > 0) { // > < gözler
+          ctx.strokeStyle = "#1B1830"; ctx.lineWidth = R * 0.08; ctx.beginPath();
+          ctx.moveTo(s * R * 0.5, hy - R * 0.14); ctx.lineTo(s * R * 0.24, hy + R * 0.02); ctx.lineTo(s * R * 0.5, hy + R * 0.16); ctx.stroke();
+        } else { ctx.fillStyle = "#1B1830"; ctx.beginPath(); ctx.ellipse(ex, ey, R * 0.15, R * 0.19 * open, 0, 0, 6.2832); ctx.fill(); }
+        if (open === 1 && m.hurt <= 0) { ctx.fillStyle = "#fff"; circle(ex + R * 0.05, ey - R * 0.07, R * 0.06); ctx.fill(); }
         ctx.fillStyle = "rgba(244,114,182,.45)"; ctx.beginPath(); ctx.ellipse(s * R * 0.6, hy + R * 0.32, R * 0.14, R * 0.09, 0, 0, 6.2832); ctx.fill();
       }
       // Ağız ve havuç burun
@@ -388,6 +523,30 @@ function SnowCanvas({ onStep }: { onStep: (n: number) => void }) {
       if (held) { ctx.ellipse(0, hy + R * 0.5, R * 0.09, R * 0.11, 0, 0, 6.2832); ctx.fill(); } else { ctx.arc(0, hy + R * 0.32, R * 0.22, 0.35, Math.PI - 0.35); ctx.stroke(); }
       ctx.fillStyle = "#FB923C"; ctx.beginPath(); ctx.moveTo(-R * 0.06, hy + R * 0.12); ctx.lineTo(R * 0.4, hy + R * 0.24); ctx.lineTo(-R * 0.05, hy + R * 0.32); ctx.closePath(); ctx.fill();
       ctx.restore();
+      if (m.sayT > 0) {
+        ctx.font = "700 13px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        const w = ctx.measureText(m.say).width + 24, bx = clamp(m.x, w / 2 + 6, W - w / 2 - 6), by = Math.max(24, m.y + hy - R * 1.7 - 20);
+        ctx.globalAlpha = clamp(m.sayT * 4, 0, 1); ctx.fillStyle = "#F4F7FF";
+        ctx.beginPath(); ctx.roundRect(bx - w / 2, by - 15, w, 30, 15); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(m.x - 6, by + 13); ctx.lineTo(m.x + 6, by + 13); ctx.lineTo(m.x, by + 22); ctx.fill();
+        ctx.fillStyle = "#1E1B4B"; ctx.fillText(m.say, bx, by + 1); ctx.globalAlpha = 1;
+      }
+    };
+    const drawTree = (x: number, h: number, now: number, k: number) => {
+      ctx.save(); ctx.translate(x, groundTop(x) + 6); ctx.rotate(Math.sin(now / 45) * 0.07 * treeShake + storm * 0.05);
+      ctx.fillStyle = "#6B4226"; ctx.fillRect(-h * 0.05, -h * 0.2, h * 0.1, h * 0.2);
+      for (let i = 0; i < 3; i++) {
+        const y = -h * (0.14 + i * 0.24), w = h * (0.36 - i * 0.085), t = h * 0.38;
+        ctx.fillStyle = ["#14532D", "#166534", "#15803D"][i]!; ctx.beginPath(); ctx.moveTo(-w, y); ctx.quadraticCurveTo(0, y + h * 0.05, w, y); ctx.lineTo(0, y - t); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#EEF2FF"; ctx.beginPath(); ctx.moveTo(0, y - t); ctx.lineTo(w * 0.42, y - t * 0.58); ctx.quadraticCurveTo(w * 0.2, y - t * 0.46, 0, y - t * 0.58); ctx.quadraticCurveTo(-w * 0.2, y - t * 0.46, -w * 0.42, y - t * 0.58); ctx.closePath(); ctx.fill();
+        for (let j = 0; j < 4 - i; j++) {
+          const lit = treeMode % 3 === 2 ? 1 : 0.35 + 0.65 * Math.max(0, Math.sin(now / (treeMode % 3 ? 130 : 520) + i * 2 + j * 1.7 + k));
+          ctx.globalAlpha = lit; ctx.fillStyle = LIGHTS[(i * 2 + j + k + treeMode) % LIGHTS.length]!; circle((j - (3 - i) / 2) * w * 0.48, y - h * 0.045, h * 0.022 + 0.6); ctx.fill(); ctx.globalAlpha = 1;
+        }
+      }
+      ctx.fillStyle = "#FACC15"; ctx.beginPath();
+      for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, q = h * (i % 2 ? 0.032 : 0.075); ctx.lineTo(Math.cos(a) * q, -h + Math.sin(a) * q); }
+      ctx.closePath(); ctx.fill(); ctx.restore();
     };
 
     const draw = (now: number) => {
@@ -411,17 +570,34 @@ function SnowCanvas({ onStep }: { onStep: (n: number) => void }) {
         for (let i = 0; i < ground.length; i++) ctx.lineTo(i * STEP, H - ground[i]!);
         ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
       };
+      trees().forEach(([x, h], k) => drawTree(x, h, now, k));
       snow();
       for (const m of men) { ctx.globalAlpha = m.dying ? clamp(1 - m.dying / 0.8, 0, 1) : 1; drawMan(m, now); }
       for (const b of balls) { ctx.globalAlpha = b.dying ? clamp(1 - b.dying / 0.8, 0, 1) : 1; snowball(b.x, b.y, b.r, b.rot); }
-      ctx.fillStyle = "#fff";
-      for (const p of puffs) { ctx.globalAlpha = clamp(p.life, 0, 1); circle(p.x, p.y, p.r); ctx.fill(); }
+      for (const c of chunks) {
+        if (!c.color) { if (c.rest < 3) snowball(c.x, c.y, c.r, c.rot); continue; }
+        ctx.save(); ctx.globalAlpha = clamp(3 - c.rest, 0, 1); ctx.translate(c.x, c.y); ctx.rotate(c.rot); ctx.fillStyle = c.color;
+        ctx.beginPath(); ctx.roundRect(-c.r * 1.5, -c.r * 0.6, c.r * 3, c.r * 1.2, c.r * 0.5); ctx.fill(); ctx.restore();
+      }
+      for (const t of tosses) snowball(t.x + (t.tx - t.x) * t.t, t.y + (t.ty - t.y) * t.t - Math.sin(t.t * Math.PI) * 90, 8 + t.t * 16, t.t * 12);
+      ctx.fillStyle = "#F1F5FF";
+      for (const q of splats) {
+        ctx.globalAlpha = clamp(q.life, 0, 1) * 0.95;
+        for (const [x, y, d] of q.dots) { circle(q.x + x, q.y + y, d); ctx.fill(); }
+      }
+      for (const p of puffs) {
+        ctx.globalAlpha = clamp(p.life, 0, 1);
+        if (p.note) { ctx.fillStyle = p.note === "✦" ? "#FDE047" : "#C4B5FD"; ctx.font = `${p.r * 2}px system-ui, sans-serif`; ctx.textAlign = "center"; ctx.fillText(p.note, p.x, p.y); continue; }
+        ctx.fillStyle = "#fff"; circle(p.x, p.y, p.r); ctx.fill();
+      }
       ctx.globalAlpha = 1;
     };
 
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
       const dt = clamp((now - last) / 1000, 0.001, 0.034);
+      // Cihaz zorlanıyorsa (sürekli 35 fps altı) çözünürlüğü ve tane sayısını düşür.
+      if (!light && now - born > 5000 && now - last < 250) { slow = slow * 0.99 + (now - last) * 0.01; if (slow > 28) { light = true; resize(); } }
       last = now;
       if (now > scanAt) { scan(); scanAt = now + 700; }
       step(dt, now); draw(now);
@@ -444,6 +620,8 @@ function SnowCanvas({ onStep }: { onStep: (n: number) => void }) {
     // Sayfanın en altındaki yazılar karın altında kalmasın.
     const pad = document.body.style.paddingBottom;
     document.body.style.paddingBottom = "56px";
+    window.addEventListener("keydown", onKey);
+    if (import.meta.env.DEV) (window as any).__kis = { balls, men, opts, ground: (x: number) => H - groundTop(x), chunks: () => chunks.length, splats: () => splats.length, storm: () => storm, party: () => party, tree: () => treeMode, light: () => light };
     raf = requestAnimationFrame(loop);
     return () => {
       cancelAnimationFrame(raf); ro.disconnect();
@@ -454,6 +632,7 @@ function SnowCanvas({ onStep }: { onStep: (n: number) => void }) {
       window.removeEventListener("pointercancel", release);
       window.removeEventListener("blur", release);
       window.removeEventListener("click", onClick, true);
+      window.removeEventListener("keydown", onKey);
       window.removeEventListener("touchstart", onTouchStart);
       window.removeEventListener("touchmove", onTouchMove);
       window.removeEventListener("touchend", onTouchEnd);
