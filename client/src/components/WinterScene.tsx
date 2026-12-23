@@ -10,6 +10,7 @@ import { Snowflake } from "lucide-react";
  *  - Yüksekten düşen ya da hızla çarpan toplar parçalanır, parçaların karı düştüğü yere eklenir.
  * Sürprizler: atkı/şapka çeşitleri, nadir altın kardan adam, vurulunca geri kar topu atma,
  * tıklayınca konuşma, üç kardan adamda dans, klavyede "kar" yazınca tipi, tıklanan çam ağaçları.
+ * Uzaktan geçen Noel Baba'ya tıklayınca hediye düşer; açılan SSS cevabına ve basılan butondan kar dökülür.
  * Link, buton ve form alanları her zaman önceliklidir. Sol alttaki düğme temayı kapatır.
  */
 
@@ -24,7 +25,9 @@ type Puff = { x: number; y: number; vx: number; vy: number; r: number; life: num
 type Chunk = { x: number; y: number; vx: number; vy: number; r: number; rot: number; color: string; rest: number };
 type Toss = { x: number; y: number; tx: number; ty: number; t: number };
 type Splat = { x: number; y: number; life: number; dots: [number, number, number][] };
-type Ledge = { el: Element; h: Float32Array; x: number; y: number; w: number; rad: number; on: boolean };
+type Ledge = { el: Element; h: Float32Array; x: number; y: number; w: number; rad: number; on: boolean; hgt: number; base: number; cool: number; docTop: number; shown: boolean; vis: number; pile: Float32Array; pileT: number };
+type Drift = { l: Ledge; x: number; y: number; v: number; r: number; p: number };
+type Gift = { x: number; y: number; vy: number; color: string; ground: boolean };
 type Grab = { kind: "ball"; o: Ball } | { kind: "man"; o: Man };
 
 /* Atkı renkleri: [koyu, açık]. Hepsi kullanılmadan aynı renk tekrar gelmez. */
@@ -79,8 +82,9 @@ function SnowCanvas({ onStep }: { onStep: (n: number) => void }) {
     if (!cv || !ctx) return;
     const root = document.documentElement;
     let W = 0, H = 0, raf = 0, last = performance.now(), scanAt = 0, suppressClick = false;
-    let ground = new Float32Array(0);
-    const flakes: Flake[] = [], balls: Ball[] = [], men: Man[] = [], puffs: Puff[] = [], chunks: Chunk[] = [], tosses: Toss[] = [], splats: Splat[] = [];
+    let ground = new Float32Array(0), bare = new Float32Array(0);
+    const flakes: Flake[] = [], balls: Ball[] = [], men: Man[] = [], puffs: Puff[] = [], chunks: Chunk[] = [], tosses: Toss[] = [], splats: Splat[] = [], drifts: Drift[] = [], gifts: Gift[] = [];
+    let sleigh: { x: number; y: number; dir: number; hoho: number; gave: boolean } | null = null, sleighIn = 25;
     let ledges: Ledge[] = [];
     const mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
     let bag: (readonly [string, string])[] = [], hatNo = Math.floor(Math.random() * 4), wordNo = Math.floor(Math.random() * WORDS.length);
@@ -98,6 +102,9 @@ function SnowCanvas({ onStep }: { onStep: (n: number) => void }) {
       return { x, y: top ? -10 : Math.random() * H, r, v: 24 + r * 17, p: Math.random() * 6.3, a: 0.35 + Math.random() * 0.5 };
     };
 
+    /* Karın doğal yüksekliği: hafif dalgalı. */
+    const natural = (i: number) => 22 + Math.sin(i * 0.13) * 5 + Math.sin(i * 0.047 + 1) * 6;
+
     const resize = () => {
       const oldW = W;
       W = cv.clientWidth; H = cv.clientHeight;
@@ -108,7 +115,8 @@ function SnowCanvas({ onStep }: { onStep: (n: number) => void }) {
         const prev = ground;
         ground = new Float32Array(Math.ceil(W / STEP) + 2);
         // Baştan biraz kar olsun ki hemen oynanabilsin.
-        for (let i = 0; i < ground.length; i++) ground[i] = prev[i] ?? 22 + Math.sin(i * 0.13) * 5 + Math.sin(i * 0.047 + 1) * 6;
+        for (let i = 0; i < ground.length; i++) ground[i] = prev[i] ?? natural(i);
+        bare = new Float32Array(ground.length);
       }
       const n = Math.round(clamp(W / 13, 36, 120) * (light ? 0.55 : 1));
       baseFlakes = n;
@@ -118,13 +126,20 @@ function SnowCanvas({ onStep }: { onStep: (n: number) => void }) {
 
     /* Kar tutan kenarlar: sayfadaki yuvarlak köşeli, çerçeveli kartlar ve büyük butonlar. */
     const seen = new WeakMap<Element, { ok: boolean; rad: number }>();
+    const store = new WeakMap<Element, Ledge>(); // ekrandan çıkan kartların karı burada durur
+    const opacityOf = (el: Element) => {
+      let o = 1;
+      for (let e: Element | null = el; e && e !== document.body && o > 0.05; e = e.parentElement) o *= parseFloat(getComputedStyle(e).opacity);
+      return o;
+    };
+    const resample = (h: Float32Array, n: number) => new Float32Array(n).map((_, i) => h[Math.round((i / Math.max(1, n - 1)) * (h.length - 1))]!);
     const scan = () => {
-      const old = new Map(ledges.map(l => [l.el, l]));
-      const next: Ledge[] = [];
+      const next: Ledge[] = [], kept = new Set<Element>();
       document.querySelectorAll("section div, section a, main div, main a, footer a").forEach(el => {
-        const r = el.getBoundingClientRect();
-        if (r.width < 130 || r.height < 46 || r.bottom < 0 || r.top > H * 1.5 || r.width > W - 8) return;
         let c = seen.get(el);
+        if (c && !c.ok) return;
+        const r = el.getBoundingClientRect();
+        if (r.width < 130 || r.height < 46 || r.width > W - 8) return;
         if (!c) {
           const s = getComputedStyle(el), rad = parseFloat(s.borderTopLeftRadius) || 0;
           const solid = parseFloat(s.borderTopWidth) > 0 || (s.backgroundColor !== "rgba(0, 0, 0, 0)" && s.backgroundColor !== "transparent");
@@ -133,12 +148,20 @@ function SnowCanvas({ onStep }: { onStep: (n: number) => void }) {
         }
         if (!c.ok) return;
         // İç içe kutularda sadece en dıştaki kar tutar.
-        if (next.some(l => l.el.contains(el))) return;
-        const n = Math.ceil(r.width / STEP) + 1, prev = old.get(el);
-        const h = prev && prev.h.length === n ? prev.h : new Float32Array(n).map((_, i) => 3 + Math.sin(i * 0.4 + r.left) * 1.2);
-        next.push({ el, h, x: r.left, y: r.top, w: r.width, rad: c.rad, on: false });
+        for (let e = el.parentElement; e; e = e.parentElement) if (kept.has(e)) return;
+        kept.add(el);
+        const n = Math.ceil(r.width / STEP) + 1;
+        let l = store.get(el);
+        if (!l) {
+          // Animasyonla açılan öğe henüz görünmüyorsa karı da bekler; önce öğe, sonra kar gelir.
+          const shown = opacityOf(el) > 0.95;
+          l = { el, h: new Float32Array(n).map((_, i) => (shown ? 4 + Math.sin(i * 0.4 + r.left) * 1.2 : 0)), x: r.left, y: r.top, w: r.width, rad: c.rad, on: false, hgt: r.height, base: r.height, cool: 0, docTop: 0, shown, vis: shown ? 1 : 0, pile: new Float32Array(n), pileT: 0 };
+          store.set(el, l);
+        } else if (l.h.length !== n) { l.h = resample(l.h, n); l.pile = resample(l.pile, n); }
+        l.docTop = r.top + window.scrollY;
+        next.push(l);
       });
-      ledges = next.slice(0, 40);
+      ledges = next;
     };
 
     const groundTop = (x: number) => {
@@ -156,8 +179,8 @@ function SnowCanvas({ onStep }: { onStep: (n: number) => void }) {
       }
       return got;
     };
-    const smooth = (h: Float32Array, k: number) => {
-      for (let i = 1; i < h.length - 1; i++) h[i]! += ((h[i - 1]! + h[i + 1]!) / 2 - h[i]!) * k;
+    const smooth = (h: Float32Array, k: number, hold?: Float32Array) => {
+      for (let i = 1; i < h.length - 1; i++) h[i]! += ((h[i - 1]! + h[i + 1]!) / 2 - h[i]!) * (hold && hold[i]! > 0 ? 0 : k);
     };
     const puff = (x: number, y: number, n: number, s = 1) => {
       for (let i = 0; i < n; i++) {
@@ -230,15 +253,13 @@ function SnowCanvas({ onStep }: { onStep: (n: number) => void }) {
     };
     const hitSnow = (x: number, y: number) =>
       (y > groundTop(x) - 6 && H - groundTop(x) > 5) ||
-      ledges.some(l => l.on && x > l.x + 6 && x < l.x + l.w - 6 && y > l.y - ledgeH(l, x) - 7 && y < l.y + 7);
+      ledges.some(l => l.on && l.y > NAV_H && l.vis > 0.5 && x > l.x + 6 && x < l.x + l.w - 6 && y > l.y - ledgeH(l, x) - 7 && y < l.y + 7);
 
     const start = (x: number, y: number, target: EventTarget | null, pad: number) => {
       mouse.x = x; mouse.y = y; from = { x, y };
       const o = hitObject(x, y, pad);
       if (o) { grab = o; return true; }
       if (target instanceof Element && target.closest(INTERACTIVE)) return false;
-      const tree = trees().find(([tx, th]) => { const up = groundTop(tx) + 6 - y; return up > 14 && up < th && Math.abs(x - tx) < (1 - up / th) * th * 0.36 + 5; });
-      if (tree) { treeShake = 1; treeMode++; for (let i = 0; i < 5; i++) puff(tree[0] + (Math.random() - 0.5) * 40, groundTop(tree[0]) - tree[1] * Math.random() * 0.8, 4, 0.5); return false; }
       if (!hitSnow(x, y)) return false;
       const alive = balls.filter(b => !b.dying);
       if (alive.length >= MAX_BALLS) alive[0]!.dying = 0.01;
@@ -247,6 +268,40 @@ function SnowCanvas({ onStep }: { onStep: (n: number) => void }) {
       grab = { kind: "ball", o: b };
       puff(x, y, 6);
       return true;
+    };
+    /* Sürüklemesiz tıklama / dokunma: hediye, Noel Baba, çam ağacı ve karlı butonlar. */
+    const hitGift = (x: number, y: number) => gifts.find(g => Math.abs(x - g.x) < 24 && Math.abs(y - g.y + 4) < 26);
+    const hitSleigh = (x: number, y: number) => !!sleigh && Math.abs(x - sleigh.x) < 95 && Math.abs(y - sleigh.y) < 42;
+    const tap = (x: number, y: number, target: EventTarget | null) => {
+      const g = hitGift(x, y);
+      if (g) {
+        gifts.splice(gifts.indexOf(g), 1);
+        for (let i = 0; i < 26; i++) puffs.push({ x: g.x, y: g.y, vx: (Math.random() - 0.5) * 360, vy: -60 - Math.random() * 260, r: 5 + Math.random() * 5, life: 1.2, note: "✦" });
+        const ball = (rad: number, dy: number): Ball => ({ x: clamp(g.x, 40, W - 40), y: groundTop(g.x) - rad - dy, vx: 0, vy: 0, r: rad, rot: 0, ground: false, dying: 0 });
+        const low = ball(34, 0), top = ball(26, 50), chance = opts.gold;
+        balls.push(low, top);
+        opts.gold = Math.max(chance, 0.35); // hediyeden altın çıkma ihtimali daha yüksek
+        makeMan(low, top);
+        opts.gold = chance;
+        return true;
+      }
+      const link = target instanceof Element ? target.closest(INTERACTIVE) : null;
+      if (link) {
+        const l = ledges.find(q => q.on && q.el === link);
+        if (l) for (let i = 0; i < l.h.length; i++) {
+          if (i % 4 === 0 && l.h[i]! > 2) chunks.push({ x: l.x + i * STEP, y: l.y - 4, vx: (Math.random() - 0.5) * 120, vy: -60 - Math.random() * 90, r: 2.5 + Math.random() * 3, rot: 0, color: "", rest: 0 });
+          l.h[i]! *= 0.1;
+        }
+        return false;
+      }
+      if (sleigh && hitSleigh(x, y)) {
+        sleigh.hoho = 2.5;
+        if (!sleigh.gave && gifts.length < 3) { sleigh.gave = true; gifts.push({ x: clamp(sleigh.x - sleigh.dir * 40, 30, W - 30), y: sleigh.y + 20, vy: 0, color: SCARVES[Math.floor(Math.random() * SCARVES.length)]![1], ground: false }); }
+        return true;
+      }
+      const tree = trees().find(([tx, th]) => { const up = groundTop(tx) + 6 - y; return up > 0 && up < th && Math.abs(x - tx) < (1 - up / th) * th * 0.36 + 5; });
+      if (tree) { treeShake = 1; treeMode++; for (let i = 0; i < 5; i++) puff(tree[0] + (Math.random() - 0.5) * 40, groundTop(tree[0]) - tree[1] * Math.random() * 0.8, 4, 0.5); }
+      return false;
     };
     const release = () => {
       if (!grab) return;
@@ -277,10 +332,10 @@ function SnowCanvas({ onStep }: { onStep: (n: number) => void }) {
       if (grab && Math.hypot(mouse.x - from.x, mouse.y - from.y) > 5) suppressClick = true;
       if (!grab) {
         const free = !(e.target instanceof Element && e.target.closest(INTERACTIVE));
-        root.classList.toggle("kar-tutulur", !!hitObject(mouse.x, mouse.y, 2) || (free && hitSnow(mouse.x, mouse.y)));
+        root.classList.toggle("kar-tutulur", !!hitObject(mouse.x, mouse.y, 2) || !!hitGift(mouse.x, mouse.y) || (free && (hitSnow(mouse.x, mouse.y) || hitSleigh(mouse.x, mouse.y))));
       }
     };
-    const onClick = (e: MouseEvent) => { if (suppressClick) { suppressClick = false; e.preventDefault(); e.stopPropagation(); } };
+    const onClick = (e: MouseEvent) => { if (suppressClick || (e.isTrusted && tap(e.clientX, e.clientY, e.target))) { suppressClick = false; e.preventDefault(); e.stopPropagation(); } };
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key.length !== 1 || (e.target instanceof Element && e.target.closest("input,textarea,select,[contenteditable=true]"))) return;
@@ -323,7 +378,11 @@ function SnowCanvas({ onStep }: { onStep: (n: number) => void }) {
       const max = Math.min(48, W * 0.12), moved = Math.min(Math.abs(dx), 40);
       if (moved < 0.3) return;
       let got = 0;
-      if (b.y + b.r > groundTop(b.x) - 4) got += scoop(ground, b.x, b.r * 0.8, moved * 0.12, 4);
+      if (b.y + b.r > groundTop(b.x) - 4) {
+        got += scoop(ground, b.x, b.r * 0.8, moved * 0.65, 0);
+        // Kazınan yer bir süre çıplak kalır, sonra yeniden kar tutar.
+        for (let i = Math.max(0, Math.floor((b.x - b.r * 0.8) / STEP)); i <= Math.min(ground.length - 1, Math.ceil((b.x + b.r * 0.8) / STEP)); i++) { bare[i] = 5; if (ground[i]! < 3) ground[i] = 0; }
+      }
       for (const l of ledges) {
         if (l.on && b.x > l.x && b.x < l.x + l.w && Math.abs(b.y + b.r - l.y) < b.r + 10) got += scoop(l.h, b.x - l.x, b.r, moved * 0.3, 0) * 2;
       }
@@ -341,18 +400,54 @@ function SnowCanvas({ onStep }: { onStep: (n: number) => void }) {
       if (flakes.length > want) flakes.length = want;
       const wind = Math.sin(now / 5200) * 16 + storm * 260;
       for (const l of ledges) {
+        const near = l.docTop - window.scrollY;
+        if (near < -900 || near > H + 400) { l.on = false; continue; }
         const r = l.el.getBoundingClientRect();
-        l.x = r.left; l.y = r.top; l.w = r.width;
-        l.on = l.el.isConnected && r.width > 0 && r.top > NAV_H && r.top < H - 20;
+        l.x = r.left; l.y = r.top; l.w = r.width; l.hgt = r.height;
+        l.on = l.el.isConnected && r.width > 0 && r.bottom > NAV_H && r.top < H - 20;
         if (!l.on) continue;
+        if (!l.shown) { if (opacityOf(l.el) < 0.95) { l.base = l.hgt; continue; } l.shown = true; }
+        l.vis = Math.min(1, l.vis + dt * 1.5);
+        // Kutu aşağı doğru açıldı (SSS cevabı): üstündeki kar cevabın içine dökülür.
+        l.cool = Math.max(0, l.cool - dt); l.pileT = Math.max(0, l.pileT - dt);
+        if (l.hgt < l.base - 20 && l.pile.some(v => v > 0.5)) { puff(l.x + l.w / 2, l.y + l.hgt, 8, 0.7); l.pile.fill(0); }
+        if (l.hgt < l.base) l.base = l.hgt;
+        if (l.hgt - l.base > 24) {
+          l.base = l.hgt;
+          if (l.cool <= 0) {
+            l.cool = 1.5; l.pileT = 5;
+            const n = Math.round(clamp(l.w / 7, 30, 90));
+            for (let i = 0; i < n; i++) drifts.push({ l, x: 8 + Math.random() * (l.w - 16), y: -6 - Math.random() * 70, v: 75 + Math.random() * 70, r: 1.2 + Math.random() * 2.2, p: Math.random() * 6 });
+            for (let i = 0; i < l.h.length; i++) l.h[i]! *= 0.25;
+          }
+        }
+        if (l.pileT <= 0) for (let i = 0; i < l.pile.length; i++) l.pile[i] = Math.max(0, l.pile[i]! - dt * 1.6);
+        smooth(l.pile, Math.min(0.5, dt * 3));
         for (let i = 0; i < l.h.length; i++) if (l.h[i]! < 9) l.h[i]! += dt * (0.9 + storm * 2);
         smooth(l.h, Math.min(0.5, dt * 1.2));
+      }
+      for (let i = drifts.length - 1; i >= 0; i--) {
+        const d = drifts[i]!, l = d.l, k = clamp(Math.round(d.x / STEP), 0, l.pile.length - 1);
+        d.y += d.v * dt; d.x = clamp(d.x + Math.sin(now / 260 + d.p) * 22 * dt, 6, l.w - 6);
+        if (!l.on) { drifts.splice(i, 1); continue; }
+        if (d.y > l.hgt - 3 - l.pile[k]!) { for (let j = -1; j <= 1; j++) if (l.pile[k + j] !== undefined) l.pile[k + j] = Math.min(9, l.pile[k + j]! + d.r * (j ? 0.7 : 1.1)); drifts.splice(i, 1); }
+      }
+      // Noel Baba ara sıra gökyüzünden geçer.
+      if (sleigh) {
+        sleigh.x += sleigh.dir * 125 * dt; sleigh.y += Math.sin(now / 700) * 9 * dt; sleigh.hoho = Math.max(0, sleigh.hoho - dt);
+        if (Math.random() < dt * 14) puffs.push({ x: sleigh.x - sleigh.dir * 60, y: sleigh.y + 8, vx: 0, vy: 26, r: 5, life: 0.9, note: "✦" });
+        if (sleigh.x < -180 || sleigh.x > W + 180) { sleigh = null; sleighIn = 70 + Math.random() * 60; }
+      } else if ((sleighIn -= dt) <= 0) { const dir = Math.random() < 0.5 ? 1 : -1; sleigh = { x: dir > 0 ? -170 : W + 170, y: 150 + Math.random() * 60, dir, hoho: 0, gave: false }; }
+      for (const g of gifts) {
+        g.vy = Math.min(g.vy + 500 * dt, 260); g.y += g.vy * dt;
+        const floor = groundTop(g.x) - 14;
+        if (g.y >= floor) { if (!g.ground) puff(g.x, floor + 14, 8); g.y = floor; g.vy = 0; g.ground = true; }
       }
       for (let i = 0; i < flakes.length; i++) {
         const f = flakes[i]!;
         f.y += f.v * dt * (1 + storm * 1.8); f.x += (wind + Math.sin(now / 900 + f.p) * 12) * dt;
         if (f.x < -10) f.x = W + 8; else if (f.x > W + 10) f.x = -8;
-        const l = ledges.find(q => q.on && f.x > q.x + 4 && f.x < q.x + q.w - 4 && f.y > q.y - 3 && f.y < q.y + 5);
+        const l = ledges.find(q => q.on && q.vis > 0.5 && f.x > q.x + 4 && f.x < q.x + q.w - 4 && f.y > q.y - 3 && f.y < q.y + 5);
         // Kart kenarına denk gelen tanelerin bir kısmı orada kalır, kalanı arkadan geçer gibi devam eder.
         if (l && Math.random() < 0.4) {
           const k = clamp(Math.round((f.x - l.x) / STEP), 0, l.h.length - 1);
@@ -360,13 +455,16 @@ function SnowCanvas({ onStep }: { onStep: (n: number) => void }) {
           flakes[i] = newFlake(true);
         } else if (f.y > groundTop(f.x)) {
           const k = clamp(Math.round(f.x / STEP), 0, ground.length - 1);
-          if (ground[k]! < 46) for (let j = -2; j <= 2; j++) if (ground[k + j] !== undefined) ground[k + j]! += f.r * (0.7 - Math.abs(j) * 0.2);
+          if (ground[k]! < 46 && bare[k]! <= 0) for (let j = -2; j <= 2; j++) if (ground[k + j] !== undefined) ground[k + j]! += f.r * (0.7 - Math.abs(j) * 0.2);
           flakes[i] = newFlake(true);
         }
       }
       // Kazılan yerler zamanla yeniden dolar.
-      for (let i = 0; i < ground.length; i++) if (ground[i]! < 26) ground[i]! += dt * (1.5 + storm * 4);
-      smooth(ground, Math.min(0.5, dt * 1.8));
+      for (let i = 0; i < ground.length; i++) {
+        if (bare[i]! > 0) bare[i]! -= dt * (1 + storm * 2);
+        else if (ground[i]! < natural(i)) ground[i]! += dt * (2.2 + Math.sin(i * 0.31) * 0.9 + storm * 4);
+      }
+      smooth(ground, Math.min(0.5, dt * 1.8), bare);
 
       if (grab) {
         const o = grab.o, px = o.x, py = o.y, size = grab.kind === "ball" ? grab.o.r : grab.o.body;
@@ -524,12 +622,7 @@ function SnowCanvas({ onStep }: { onStep: (n: number) => void }) {
       ctx.fillStyle = "#FB923C"; ctx.beginPath(); ctx.moveTo(-R * 0.06, hy + R * 0.12); ctx.lineTo(R * 0.4, hy + R * 0.24); ctx.lineTo(-R * 0.05, hy + R * 0.32); ctx.closePath(); ctx.fill();
       ctx.restore();
       if (m.sayT > 0) {
-        ctx.font = "700 13px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        const w = ctx.measureText(m.say).width + 24, bx = clamp(m.x, w / 2 + 6, W - w / 2 - 6), by = Math.max(24, m.y + hy - R * 1.7 - 20);
-        ctx.globalAlpha = clamp(m.sayT * 4, 0, 1); ctx.fillStyle = "#F4F7FF";
-        ctx.beginPath(); ctx.roundRect(bx - w / 2, by - 15, w, 30, 15); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(m.x - 6, by + 13); ctx.lineTo(m.x + 6, by + 13); ctx.lineTo(m.x, by + 22); ctx.fill();
-        ctx.fillStyle = "#1E1B4B"; ctx.fillText(m.say, bx, by + 1); ctx.globalAlpha = 1;
+        bubble(m.say, m.x, Math.max(24, m.y + hy - R * 1.7 - 20), clamp(m.sayT * 4, 0, 1));
       }
     };
     const drawTree = (x: number, h: number, now: number, k: number) => {
@@ -549,6 +642,48 @@ function SnowCanvas({ onStep }: { onStep: (n: number) => void }) {
       ctx.closePath(); ctx.fill(); ctx.restore();
     };
 
+    const bubble = (text: string, x: number, y: number, a: number) => {
+      ctx.font = "700 13px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      const w = ctx.measureText(text).width + 24, bx = clamp(x, w / 2 + 6, W - w / 2 - 6);
+      ctx.globalAlpha = a; ctx.fillStyle = "#F4F7FF";
+      ctx.beginPath(); ctx.roundRect(bx - w / 2, y - 15, w, 30, 15); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x - 6, y + 13); ctx.lineTo(x + 6, y + 13); ctx.lineTo(x, y + 22); ctx.fill();
+      ctx.fillStyle = "#1E1B4B"; ctx.fillText(text, bx, y + 1); ctx.globalAlpha = 1;
+    };
+    const drawSleigh = (now: number) => {
+      const q = sleigh!, line = (pts: number[], color: string, w: number) => { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath(); for (let i = 0; i < pts.length; i += 2) ctx.lineTo(pts[i]!, pts[i + 1]!); ctx.stroke(); };
+      ctx.save(); ctx.translate(q.x, q.y); ctx.scale(q.dir * (W < 700 ? 0.7 : 1), W < 700 ? 0.7 : 1); ctx.rotate(-0.06); ctx.lineCap = ctx.lineJoin = "round";
+      line([-14, 0, 24, -2, 68, -2], "#FACC15", 1.5);
+      [30, 68].forEach((x, i) => { // geyikler
+        const y = Math.sin(now / 170 + i * 1.6) * 3, a = Math.sin(now / 110 + i) * 5;
+        ctx.fillStyle = "#A16207"; ctx.beginPath(); ctx.ellipse(x, y, 14, 7, 0, 0, 6.2832); ctx.fill();
+        line([x - 9, y + 4, x - 12 - a, y + 17], "#A16207", 3); line([x + 9, y + 4, x + 12 + a, y + 17], "#A16207", 3);
+        line([x + 10, y - 3, x + 17, y - 14], "#A16207", 6);
+        ctx.beginPath(); ctx.ellipse(x + 21, y - 16, 7, 4.5, 0.25, 0, 6.2832); ctx.fill();
+        line([x + 16, y - 19, x + 13, y - 30, x + 18, y - 34], "#D6B98C", 1.8); line([x + 13, y - 27, x + 7, y - 31], "#D6B98C", 1.8);
+        ctx.fillStyle = "#1B1830"; circle(x + 20, y - 17, 1.2); ctx.fill();
+        ctx.fillStyle = i ? "#EF4444" : "#1B1830"; circle(x + 28, y - 14, i ? 2.8 : 1.6); ctx.fill();
+      });
+      ctx.fillStyle = "#92603A"; circle(-56, -14, 14); ctx.fill(); // çuval
+      ctx.fillStyle = "#EF4444"; ctx.beginPath(); ctx.ellipse(-30, -14, 12, 14, 0, 0, 6.2832); ctx.fill(); // Noel Baba
+      ctx.fillStyle = "#FBCFA8"; circle(-28, -31, 8); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(-26, -26, 8, 6.5, 0, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = "#1B1830"; circle(-25, -33, 1.2); ctx.fill();
+      ctx.fillStyle = "#EF4444"; ctx.beginPath(); ctx.moveTo(-37, -36); ctx.quadraticCurveTo(-34, -52, -48, -46); ctx.lineTo(-20, -38); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.roundRect(-38, -40, 20, 5, 2.5); ctx.fill(); circle(-48, -45, 3.4); ctx.fill();
+      ctx.fillStyle = "#B91C1C"; ctx.beginPath(); ctx.moveTo(-74, -14); ctx.quadraticCurveTo(-70, 9, -52, 9); ctx.lineTo(-20, 9); ctx.quadraticCurveTo(-6, 8, -8, -8); ctx.quadraticCurveTo(-18, -4, -30, -4); ctx.lineTo(-58, -4); ctx.quadraticCurveTo(-68, -6, -74, -14); ctx.closePath(); ctx.fill();
+      line([-72, 17, -12, 17, -2, 9], "#FACC15", 2.6); line([-54, 9, -54, 17], "#FACC15", 2); line([-24, 9, -24, 17], "#FACC15", 2);
+      ctx.restore();
+      if (q.hoho > 0) bubble("Ho ho ho!", q.x - q.dir * 30, q.y - 74, clamp(q.hoho * 4, 0, 1));
+    };
+    const drawGift = (g: Gift, now: number) => {
+      ctx.save(); ctx.translate(g.x, g.y + (g.ground ? -Math.abs(Math.sin(now / 320)) * 5 : 0)); if (!g.ground) ctx.rotate(Math.sin(now / 200) * 0.2);
+      ctx.fillStyle = g.color; ctx.beginPath(); ctx.roundRect(-16, -14, 32, 28, 4); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.fillRect(-3, -14, 6, 28); ctx.fillRect(-16, -4, 32, 5);
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(-6, -19, 6, 4, 0.5, 0, 6.2832); ctx.stroke(); ctx.beginPath(); ctx.ellipse(6, -19, 6, 4, -0.5, 0, 6.2832); ctx.stroke();
+      ctx.restore();
+    };
+
     const draw = (now: number) => {
       ctx.clearRect(0, 0, W, H);
       ctx.fillStyle = "#fff";
@@ -557,23 +692,36 @@ function SnowCanvas({ onStep }: { onStep: (n: number) => void }) {
       for (const l of ledges) {
         if (!l.on) continue;
         const inset = l.rad * 0.35, x0 = l.x + inset, x1 = l.x + l.w - inset, base = l.y + 2;
-        ctx.globalAlpha = clamp((l.y - NAV_H) / 30, 0, 1);
-        ctx.fillStyle = "#EEF2FF"; ctx.beginPath(); ctx.moveTo(x0, base + 1);
+        ctx.fillStyle = "#EEF2FF";
+        if (l.pile.some(v => v > 0.4)) { // cevap kutusunun dibindeki kar
+          const fl = l.y + l.hgt - 1;
+          ctx.globalAlpha = 0.95; ctx.beginPath(); ctx.moveTo(x0, fl);
+          for (let x = x0; x <= x1; x += STEP) ctx.lineTo(x, fl - l.pile[clamp(Math.round((x - l.x) / STEP), 0, l.pile.length - 1)]! * Math.sqrt(clamp(Math.min(x - x0, x1 - x) / 14, 0, 1)));
+          ctx.lineTo(x1, fl); ctx.closePath(); ctx.fill();
+        }
+        if (l.y < NAV_H) continue;
+        ctx.globalAlpha = clamp((l.y - NAV_H) / 30, 0, 1) * l.vis;
+        ctx.beginPath(); ctx.moveTo(x0, base + 1);
         for (let x = x0; x <= x1; x += STEP) ctx.lineTo(x, base - ledgeH(l, x) * Math.sqrt(clamp(Math.min(x - x0, x1 - x) / 14, 0, 1)));
         ctx.lineTo(x1, base + 1); ctx.closePath(); ctx.fill();
       }
+      ctx.globalAlpha = 0.95;
+      for (const d of drifts) if (d.y > -8 && d.l.y + d.y > NAV_H) { circle(d.l.x + d.x, d.l.y + d.y, d.r); ctx.fill(); }
       ctx.globalAlpha = 1;
+      if (sleigh) drawSleigh(now);
       const snow = () => {
         const g = ctx.createLinearGradient(0, H - 50, 0, H);
         g.addColorStop(0, "#FFFFFF"); g.addColorStop(1, "#C3CEF5");
-        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, H);
-        for (let i = 0; i < ground.length; i++) ctx.lineTo(i * STEP, H - ground[i]!);
-        ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, H + 2);
+        // İnce kar tabakası çizilmez; temizlenen yerde çizgi kalmasın.
+        for (let i = 0; i < ground.length; i++) { const h = ground[i]!, k = clamp((h - 2) / 6, 0, 1); ctx.lineTo(i * STEP, H + 2 - (h + 2) * k * k * (3 - 2 * k)); }
+        ctx.lineTo(W, H + 2); ctx.closePath(); ctx.fill();
       };
       trees().forEach(([x, h], k) => drawTree(x, h, now, k));
       snow();
       for (const m of men) { ctx.globalAlpha = m.dying ? clamp(1 - m.dying / 0.8, 0, 1) : 1; drawMan(m, now); }
       for (const b of balls) { ctx.globalAlpha = b.dying ? clamp(1 - b.dying / 0.8, 0, 1) : 1; snowball(b.x, b.y, b.r, b.rot); }
+      for (const g of gifts) drawGift(g, now);
       for (const c of chunks) {
         if (!c.color) { if (c.rest < 3) snowball(c.x, c.y, c.r, c.rot); continue; }
         ctx.save(); ctx.globalAlpha = clamp(3 - c.rest, 0, 1); ctx.translate(c.x, c.y); ctx.rotate(c.rot); ctx.fillStyle = c.color;
@@ -619,9 +767,9 @@ function SnowCanvas({ onStep }: { onStep: (n: number) => void }) {
     window.addEventListener("touchcancel", onTouchEnd);
     // Sayfanın en altındaki yazılar karın altında kalmasın.
     const pad = document.body.style.paddingBottom;
-    document.body.style.paddingBottom = "56px";
+    document.body.style.paddingBottom = window.innerWidth < 700 ? "84px" : "128px";
     window.addEventListener("keydown", onKey);
-    if (import.meta.env.DEV) (window as any).__kis = { balls, men, opts, ground: (x: number) => H - groundTop(x), chunks: () => chunks.length, splats: () => splats.length, storm: () => storm, party: () => party, tree: () => treeMode, light: () => light };
+    if (import.meta.env.DEV) (window as any).__kis = { balls, men, opts, ground: (x: number) => H - groundTop(x), chunks: () => chunks.length, splats: () => splats.length, storm: () => storm, party: () => party, tree: () => treeMode, light: () => light, ledges: () => ledges, gifts, drifts, natural, callSleigh: () => { sleighIn = 0; }, sleigh: () => sleigh };
     raf = requestAnimationFrame(loop);
     return () => {
       cancelAnimationFrame(raf); ro.disconnect();

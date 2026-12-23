@@ -36,10 +36,26 @@ export default function Footer() {
 
   return (
     <footer style={{ background: "#000000", borderTop: `1px solid ${BORDER}`, color: TEXT, fontFamily: "'Space Grotesk','Plus Jakarta Sans','Inter',sans-serif" }}>
-      <div style={{ maxWidth: 1280, margin: "0 auto", padding: isMobile ? "3.5rem 1.5rem 0" : "5rem 2.5rem 0" }}>
+      <div style={{ maxWidth: 1280, margin: "0 auto", padding: isMobile ? "0 1.5rem" : "0 2.5rem" }}>
+
+        {/* Atatürk anma alanı */}
+        <div style={{ padding: isMobile ? "3.5rem 0" : "4.5rem 0", textAlign: "center" }}>
+          <div style={{ fontSize: "0.78rem", fontWeight: 700, letterSpacing: "0.32em", color: RED, marginBottom: "1rem" }}>
+            BÜYÜK ÖNDER
+          </div>
+          <div style={{ fontSize: isMobile ? "1.9rem" : "2.6rem", fontWeight: 700, letterSpacing: "-0.03em", lineHeight: 1.1 }}>
+            Mustafa Kemal Atatürk
+          </div>
+          <div style={{ fontSize: isMobile ? "2.2rem" : "3.1rem", fontWeight: 500, letterSpacing: "0.12em", color: "#CBD5E1", marginTop: "0.6rem", fontVariantNumeric: "tabular-nums" }}>
+            1881–193<span style={{ color: RED, fontSize: "0.7em", letterSpacing: 0, marginLeft: "0.05em" }}>∞</span>
+          </div>
+          <div style={{ fontSize: "0.95rem", color: MUT, letterSpacing: "0.04em", marginTop: "0.9rem" }}>
+            Saygı ve minnetle...
+          </div>
+        </div>
 
         {/* Marka + bağlantılar */}
-        <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "1.6fr repeat(4, 1fr)", gap: isMobile ? "2.25rem 1.5rem" : "2.5rem", paddingBottom: isMobile ? "3rem" : "4rem" }}>
+        <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "1.6fr repeat(4, 1fr)", gap: isMobile ? "2.25rem 1.5rem" : "2.5rem", borderTop: `1px solid ${BORDER}`, padding: isMobile ? "3rem 0" : "4rem 0" }}>
           <div style={{ gridColumn: isMobile ? "1 / -1" : undefined }}>
             <a href="/" style={{ display: "inline-flex", alignItems: "center", gap: "0.7rem", textDecoration: "none", color: TEXT }}>
               <img src={LOGO_URL} alt="Göktürk Labs logosu" style={{ width: 36, height: 36 }} />
@@ -74,22 +90,6 @@ export default function Footer() {
               </div>
             </div>
           ))}
-        </div>
-
-        {/* Atatürk anma alanı */}
-        <div style={{ borderTop: `1px solid ${BORDER}`, padding: isMobile ? "3.5rem 0" : "4.5rem 0", textAlign: "center" }}>
-          <div style={{ fontSize: "0.78rem", fontWeight: 700, letterSpacing: "0.32em", color: RED, marginBottom: "1rem" }}>
-            BÜYÜK ÖNDER
-          </div>
-          <div style={{ fontSize: isMobile ? "1.9rem" : "2.6rem", fontWeight: 700, letterSpacing: "-0.03em", lineHeight: 1.1 }}>
-            Mustafa Kemal Atatürk
-          </div>
-          <div style={{ fontSize: isMobile ? "2.2rem" : "3.1rem", fontWeight: 500, letterSpacing: "0.12em", color: "#CBD5E1", marginTop: "0.6rem", fontVariantNumeric: "tabular-nums" }}>
-            1881–193<span style={{ color: RED, fontSize: "0.7em", letterSpacing: 0, marginLeft: "0.05em" }}>∞</span>
-          </div>
-          <div style={{ fontSize: "0.95rem", color: MUT, letterSpacing: "0.04em", marginTop: "0.9rem" }}>
-            Saygı ve minnetle...
-          </div>
         </div>
 
         {/* Alt satır */}
