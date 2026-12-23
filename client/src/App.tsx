@@ -8,6 +8,7 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import Admin from "./pages/Admin";
 import Home from "./pages/Home";
 import PolicyPage from "./pages/PolicyPage";
+import WinterScene from "./components/WinterScene";
 
 function Router() {
   return (
@@ -31,6 +32,7 @@ export default function App() {
         <TooltipProvider>
           <Toaster />
           <Router />
+          <WinterScene />
         </TooltipProvider>
       </ThemeProvider>
     </ErrorBoundary>
